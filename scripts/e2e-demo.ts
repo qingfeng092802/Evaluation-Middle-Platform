@@ -17,16 +17,26 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const HERE = dirname(fileURLToPath(import.meta.url));
+try {
+  process.loadEnvFile(join(HERE, '..', '.env'));
+} catch {
+  // 无 .env 时沿用环境变量
+}
+
 const BASE = process.env['E2E_BASE'] ?? 'http://127.0.0.1:3000';
+const API_KEY = process.env['PLATFORM_API_KEY'] ?? '';
 
 interface JsonInit extends RequestInit {
   readonly body?: string;
 }
 
 async function j(path: string, init?: JsonInit): Promise<any> {
+  const isWrite = (init?.method ?? 'GET').toUpperCase() !== 'GET';
+  const authHeader = isWrite && API_KEY !== '' ? { 'x-api-key': API_KEY } : {};
   const res = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+    headers: { 'content-type': 'application/json', ...authHeader, ...(init?.headers ?? {}) },
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {

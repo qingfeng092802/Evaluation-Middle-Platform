@@ -29,6 +29,7 @@ import * as tokenRoute from '../app/api/gates/[gateId]/callback-token/route.js';
 import * as resultsRoute from '../app/api/gates/results/[runId]/route.js';
 import * as integrationRoute from '../app/api/integrations/github/route.js';
 import { resetGithubTokenCacheForTests } from '../lib/github/app-auth.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const DB_URL = process.env['DATABASE_URL'];
 const SECRET = 'sim-webhook-secret-0f1b';
@@ -130,9 +131,11 @@ beforeAll(async () => {
 });
 
 function req(path: string, init?: { method?: string; body?: unknown; headers?: Record<string, string> }): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`http://localhost:3000${path}`, {
-    method: init?.method ?? 'GET',
-    headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+    method,
+    headers: { 'content-type': 'application/json', ...auth, ...(init?.headers ?? {}) },
     ...(init?.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   });
 }

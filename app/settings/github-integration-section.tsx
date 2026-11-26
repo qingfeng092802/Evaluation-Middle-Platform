@@ -15,7 +15,7 @@ import { useApi } from '@/lib/ui/use-api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getRole, subscribeRole, type PlatformRole } from '@/lib/ui/role';
+import { getSessionRole, subscribeRole, type SessionRole } from '@/lib/ui/role';
 import { formatTimestamp } from '@/lib/format';
 import {
   canManageIntegrations,
@@ -31,8 +31,8 @@ import {
   type TriggerRuleDraft,
 } from '@/lib/ui/githubIntegrations';
 
-/** SSR 快照：服务端无 localStorage，恒为默认 A（role-switcher 同款）。 */
-const getServerRole = (): PlatformRole => 'A';
+/** SSR 快照：服务端无认证会话，恒为 null（未解锁）。 */
+const getServerRole = (): SessionRole => null;
 
 /**
  * `PG-09`「GitHub 集成」区块（M5 Batch 4，`US-022` 提案）。
@@ -48,9 +48,12 @@ const getServerRole = (): PlatformRole => 'A';
  */
 export function GithubIntegrationSection(): React.ReactElement {
   const integrations = useApi(GithubIntegrationListResponse, '/api/integrations/github');
-  const role = useSyncExternalStore(subscribeRole, getRole, getServerRole);
-  const canManage = canManageIntegrations(role);
-  const manageHint = manageIntegrationsDisabledHint(role);
+  const role = useSyncExternalStore(subscribeRole, getSessionRole, getServerRole);
+  const canManage = role !== null && canManageIntegrations(role);
+  const manageHint =
+    role === null
+      ? '未解锁（只读）：请先在顶栏输入 ROLE-B 管理员 API Key 解锁'
+      : manageIntegrationsDisabledHint(role);
 
   return (
     <section aria-labelledby="github-heading" className="flex flex-col gap-3">

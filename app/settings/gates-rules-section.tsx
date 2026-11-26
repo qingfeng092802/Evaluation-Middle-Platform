@@ -13,10 +13,10 @@ import { useApi } from '@/lib/ui/use-api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useSyncExternalStore } from 'react';
-import { getRole, subscribeRole, type PlatformRole } from '@/lib/ui/role';
+import { getSessionRole, subscribeRole, type SessionRole } from '@/lib/ui/role';
 
-/** SSR 快照：服务端无 localStorage，恒为默认 A（与首帧渲染一致，防 hydration 抖动）。 */
-const getServerRole = (): PlatformRole => 'A';
+/** SSR 快照：服务端无认证会话，恒为 null（未解锁）。 */
+const getServerRole = (): SessionRole => null;
 import { channelsSummaryOf } from '@/lib/ui/channels';
 import { formatTimestamp } from '@/lib/format';
 import {
@@ -51,9 +51,12 @@ export function GatesRulesSection(): React.ReactElement {
     RegressionGateListResponse,
     datasetId === '' ? null : `/api/gates?datasetId=${datasetId}`,
   );
-  const role = useSyncExternalStore(subscribeRole, getRole, getServerRole);
-  const canManage = canManageGates(role);
-  const manageHint = manageGatesDisabledHint(role);
+  const role = useSyncExternalStore(subscribeRole, getSessionRole, getServerRole);
+  const canManage = role !== null && canManageGates(role);
+  const manageHint =
+    role === null
+      ? '未解锁（只读）：请先在顶栏输入 ROLE-B 管理员 API Key 解锁'
+      : manageGatesDisabledHint(role);
 
   return (
     <section aria-labelledby="gates-heading" className="flex flex-col gap-3">

@@ -7,7 +7,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { EvalRun } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { cancelRun } from '@/lib/api/services/runs';
 
 export const runtime = 'nodejs';
@@ -18,6 +18,7 @@ export async function POST(
   ctx: { params: Promise<{ runId: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { runId } = await ctx.params;
     const updated = await cancelRun(runId, await readJson(req));
     return ok(EvalRun, updated, 202);

@@ -13,6 +13,7 @@ import { restoreSeed } from './support/fixtures.js';
 
 import * as integrationRoute from '../app/api/integrations/github/route.js';
 import * as deliveriesRoute from '../app/api/integrations/github/[integrationId]/deliveries/route.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const DB_URL = process.env['DATABASE_URL'];
 const BASE = 'http://localhost:3000';
@@ -25,9 +26,11 @@ beforeAll(async () => {
 });
 
 function req(path: string, init?: { method?: string; body?: unknown }): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`${BASE}${path}`, {
-    method: init?.method ?? 'GET',
-    headers: { 'content-type': 'application/json' },
+    method,
+    headers: { 'content-type': 'application/json', ...auth },
     ...(init?.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   });
 }

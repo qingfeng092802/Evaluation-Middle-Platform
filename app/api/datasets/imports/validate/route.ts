@@ -8,7 +8,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { DatasetImportValidate, ImportValidationReport } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { assertNonEmpty, validateImport } from '@/lib/api/services/datasets';
 
 export const runtime = 'nodejs';
@@ -16,6 +16,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const body = DatasetImportValidate.parse(await readJson(req));
     assertNonEmpty(body.content);
     const { report } = validateImport(body);

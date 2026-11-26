@@ -20,6 +20,10 @@ try {
   // 无 .env 时沿用环境默认
 }
 process.env['PROVIDER_KEY_SECRET'] ??= 'sim-master-secret-for-tests';
+if ((process.env['PLATFORM_API_KEY'] ?? '').trim() === '') {
+  process.env['PLATFORM_API_KEY'] = crypto.randomBytes(24).toString('hex');
+}
+const SIM_API_KEY = process.env['PLATFORM_API_KEY']!;
 
 import * as integrationRoute from '../app/api/integrations/github/route.js';
 import * as integrationDetailRoute from '../app/api/integrations/github/[integrationId]/route.js';
@@ -210,15 +214,16 @@ async function main(): Promise<void> {
   section('§1 · 造数：集成 + 门禁 + 触发规则 + delivery→run 链路');
   const keyPair = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const pem = keyPair.privateKey.export({ type: 'pkcs1', format: 'pem' }).toString();
-  const createRes = await postJson(`${platformUrl}/api/integrations/github`, { name: 'E2E 集成', appId: APP_ID, installationId: INSTALLATION_ID, privateKey: pem, webhookSecret: WEBHOOK_SECRET, repos: [{ owner: 'o', repo: 'r' }] });
+  const authHdr = { 'x-api-key': SIM_API_KEY };
+  const createRes = await postJson(`${platformUrl}/api/integrations/github`, { name: 'E2E 集成', appId: APP_ID, installationId: INSTALLATION_ID, privateKey: pem, webhookSecret: WEBHOOK_SECRET, repos: [{ owner: 'o', repo: 'r' }] }, authHdr);
   ok(createRes.status === 201, '集成创建 → 201');
   const integrationId = (JSON.parse(createRes.body) as { id: string }).id;
 
-  const gateRes = await postJson(`${platformUrl}/api/gates`, { name: 'E2E 阻断线', datasetId, condition: { metric: 'score_overall', op: '<', value: 0.85 }, action: 'BLOCK' });
+  const gateRes = await postJson(`${platformUrl}/api/gates`, { name: 'E2E 阻断线', datasetId, condition: { metric: 'score_overall', op: '<', value: 0.85 }, action: 'BLOCK' }, authHdr);
   ok(gateRes.status === 201, '门禁规则 → 201');
   const gateId = (JSON.parse(gateRes.body) as { id: string }).id;
 
-  const ruleRes = await postJson(`${platformUrl}/api/pr-trigger-rules`, { integrationId, repoFullName: REPO, targetBranch: 'main', datasetId });
+  const ruleRes = await postJson(`${platformUrl}/api/pr-trigger-rules`, { integrationId, repoFullName: REPO, targetBranch: 'main', datasetId }, authHdr);
   ok(ruleRes.status === 201, '触发规则 → 201');
 
   // delivery→run 链路（TRIGGERED 指向 COMPLETED run）
@@ -229,7 +234,7 @@ async function main(): Promise<void> {
   );
   console.log('  ✓ delivery→run 链路已建立');
 
-  const tokenRes = await postJson(`${platformUrl}/api/gates/${gateId}/callback-token`, {});
+  const tokenRes = await postJson(`${platformUrl}/api/gates/${gateId}/callback-token`, {}, authHdr);
   const callbackToken = (JSON.parse(tokenRes.body) as { token: string }).token;
 
   section('§2 · Webhook (opened) → 验签 + delivery + 规则匹配');

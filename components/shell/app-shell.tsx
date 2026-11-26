@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 import { ThemeToggle } from './theme-toggle';
-import { RoleSwitcher } from './role-switcher';
+import { AuthUnlock } from './auth-unlock';
 import { NAV_SECTIONS, resolveActiveNav } from '@/lib/ui/nav';
 
 /**
@@ -66,7 +66,7 @@ export function AppShellWithTheme(props: {
       actions={
         <>
           {props.actions}
-          <RoleSwitcher />
+          <AuthUnlock />
           <ThemeToggle />
         </>
       }

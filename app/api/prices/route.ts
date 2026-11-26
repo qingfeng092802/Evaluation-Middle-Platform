@@ -15,7 +15,7 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { ModelPrice, ModelPriceListResponse, Uuid } from '@eval-platform/contracts';
-import { handle, ok, parseQuery, readJson } from '@/lib/api/http';
+import { handle, ok, parseQuery, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { pageMeta } from '@/lib/api/paging';
 import { createPrice, listPricePage } from '@/lib/api/services/providers';
 
@@ -37,6 +37,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     // 契约校验在服务层（`createPrice` 里 `ModelPriceCreate.parse`），
     // 本文件只搬运，既不重复校验也不放宽。
     return ok(ModelPrice, await createPrice(await readJson(req)), 201);

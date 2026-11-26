@@ -39,6 +39,7 @@ import { getEffectivePrice } from '../db/repo/modelPrices.js';
 import * as providersRoute from '../app/api/providers/route.js';
 import * as providerRoute from '../app/api/providers/[providerId]/route.js';
 import * as pricesRoute from '../app/api/prices/route.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const BASE = 'http://localhost:3000';
 
@@ -46,13 +47,15 @@ const BASE = 'http://localhost:3000';
 const TEST_SECRET = 'test-only-at-rest-secret-0123456789abcdef';
 
 function req(path: string, init?: { method?: string; body?: unknown }): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`${BASE}${path}`, {
-    method: init?.method ?? 'GET',
+    method,
     ...(init?.body === undefined
-      ? {}
+      ? (Object.keys(auth).length === 0 ? {} : { headers: auth })
       : {
           body: JSON.stringify(init.body),
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', ...auth },
         }),
   });
 }

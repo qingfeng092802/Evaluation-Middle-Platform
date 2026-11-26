@@ -6,10 +6,10 @@ import { Baseline, BaselineListResponse, DatasetListResponse } from '@eval-platf
 import { apiPost } from '@/lib/ui/client';
 import { useApi } from '@/lib/ui/use-api';
 import { Button } from '@/components/ui/button';
-import { getRole, subscribeRole, type PlatformRole } from '@/lib/ui/role';
+import { getSessionRole, subscribeRole, type SessionRole } from '@/lib/ui/role';
 
-/** SSR 快照：服务端无 localStorage，恒为默认 A（与首帧渲染一致，防 hydration 抖动）。 */
-const getServerRole = (): PlatformRole => 'A';
+/** SSR 快照：服务端无认证会话，恒为 null（未解锁）。 */
+const getServerRole = (): SessionRole => null;
 import { formatTimestamp } from '@/lib/format';
 import {
   baselineRunLabel,
@@ -35,9 +35,12 @@ export function BaselinesSection(): React.ReactElement {
     BaselineListResponse,
     datasetId === '' ? null : `/api/baselines?datasetId=${datasetId}`,
   );
-  const role = useSyncExternalStore(subscribeRole, getRole, getServerRole);
-  const canDecide = canDecideBaseline(role);
-  const disabledHint = decideDisabledHint(role);
+  const role = useSyncExternalStore(subscribeRole, getSessionRole, getServerRole);
+  const canDecide = role !== null && canDecideBaseline(role);
+  const disabledHint =
+    role === null
+      ? '未解锁：请先在顶栏输入 ROLE-B 管理员 Key 解锁（BL-1）'
+      : decideDisabledHint(role);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
@@ -66,7 +69,11 @@ export function BaselinesSection(): React.ReactElement {
       <h2 id="baselines-heading" className="text-sm font-medium text-muted-foreground">
         基线确认（确认后成为该评测集退化对比的唯一锚点）
       </h2>
-      <p className="text-xs text-muted-foreground">{roleHint(role)}</p>
+      <p className="text-xs text-muted-foreground">
+        {role === null
+          ? '未解锁（只读）：请先在顶栏输入 API Key 解锁（确认 / 驳回需 ROLE-B，BL-1）'
+          : roleHint(role)}
+      </p>
 
       <div className="flex flex-col gap-1">
         <label htmlFor="baselines-dataset" className="text-xs text-muted-foreground">选择评测集</label>

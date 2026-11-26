@@ -15,6 +15,7 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import type { z } from 'zod';
 import type { ErrorCode } from '@eval-platform/contracts';
+import { resolveAuthenticatedRole, type AuthRole } from './auth.js';
 import { BlockedError, NotFoundError } from '../runner/create-run.js';
 import { isCheckViolation, isRaiseException, isUniqueViolation } from '../../db/repo/_client.js';
 
@@ -203,4 +204,24 @@ export async function readJson(req: Request): Promise<unknown> {
   } catch {
     throw new BadRequestError('请求体不是合法 JSON');
   }
+}
+
+/**
+ * Route Handler 侧鉴权守卫（与 `middleware.ts` 共用 `resolveAuthenticatedRole`）。
+ *
+ * 必须保留在写路由内：单元测试直接 import Route Handler 而不经过 Next Middleware，
+ * 两层同一口径才能保证「测试与线上零绕过」。
+ */
+export async function requireAuthenticatedRole(
+  req: Request,
+  requiredRole?: AuthRole,
+): Promise<AuthRole> {
+  const role = await resolveAuthenticatedRole(req);
+  if (role === null) {
+    throw new UnauthorizedError('未授权：请提供有效 x-api-key 或先完成 Key 解锁');
+  }
+  if (requiredRole === 'B' && role !== 'B') {
+    throw new ForbiddenError('确认 / 驳回仅 ROLE-B 管理员 Key 可用');
+  }
+  return role;
 }

@@ -19,8 +19,9 @@ import { closeDb, getPool } from '../db/schema/index.js';
 import { insertPendingRun, restoreSeed, type PendingRunFixture } from './support/fixtures.js';
 import { nominateBaseline } from '../lib/api/services/baselines.js';
 
-// Route Handler（RED：本模块尚不存在）
+// Route Handler
 import * as decisionRoute from '../app/api/baselines/[baselineId]/decision/route.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const DB_URL = process.env['DATABASE_URL'];
 
@@ -93,23 +94,23 @@ afterAll(async () => {
 // ---------------------------------------------------------------------------
 
 describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 ROLE-B）', () => {
-  it('缺省（无 X-Role，即 ROLE-A）访问 decision → 403（裁定 1）', async () => {
-    const fx = await insertPendingRun('decision-default-role');
+  it('无 Key 与无 Cookie 访问 decision → 401 UNAUTHORIZED', async () => {
+    const fx = await insertPendingRun('decision-no-auth');
     const b = await nominate(fx, 'x');
     const res = await decisionRoute.POST(
       req(`/api/baselines/${b.id}/decision`, { method: 'POST', body: { approve: true } }),
       params({ baselineId: b.id }),
     );
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
   });
 
-  it('X-Role: A → 403（显式带 A 也拦）', async () => {
+  it('ROLE-A Key（即使伪造 X-Role: B）→ 403 FORBIDDEN', async () => {
     const fx = await insertPendingRun('decision-role-a');
     const b = await nominate(fx, 'x');
     const res = await decisionRoute.POST(
       req(`/api/baselines/${b.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'A' },
+        headers: { ...testAuthHeaders('A'), 'x-role': 'B' },
         body: { approve: true },
       }),
       params({ baselineId: b.id }),
@@ -123,7 +124,7 @@ describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 RO
     const res = await decisionRoute.POST(
       req(`/api/baselines/${b.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
         body: { approve: true },
       }),
       params({ baselineId: b.id }),
@@ -144,7 +145,7 @@ describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 RO
     const okRes = await decisionRoute.POST(
       req(`/api/baselines/${first.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
         body: { approve: true },
       }),
       params({ baselineId: first.id }),
@@ -154,7 +155,7 @@ describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 RO
     const conflict = await decisionRoute.POST(
       req(`/api/baselines/${second.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
         body: { approve: true },
       }),
       params({ baselineId: second.id }),
@@ -168,7 +169,7 @@ describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 RO
     const res = await decisionRoute.POST(
       req(`/api/baselines/${b.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
         body: { approve: false, note: '样本太少' },
       }),
       params({ baselineId: b.id }),
@@ -185,7 +186,7 @@ describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 RO
     const first = await decisionRoute.POST(
       req(`/api/baselines/${b.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
         body: { approve: false, note: '驳回' },
       }),
       params({ baselineId: b.id }),
@@ -195,7 +196,7 @@ describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 RO
     const again = await decisionRoute.POST(
       req(`/api/baselines/${b.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
         body: { approve: true },
       }),
       params({ baselineId: b.id }),
@@ -209,7 +210,7 @@ describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 RO
     const res = await decisionRoute.POST(
       req(`/api/baselines/${b.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
         body: { approve: false },
       }),
       params({ baselineId: b.id }),
@@ -228,7 +229,7 @@ describe('POST /api/baselines/{id}/decision · 确认 / 驳回（US-020，仅 RO
     const res = await decisionRoute.POST(
       req(`/api/baselines/${b.id}/decision`, {
         method: 'POST',
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
         body: { approve: false, note: '样本太少，不具备代表性' },
       }),
       params({ baselineId: b.id }),

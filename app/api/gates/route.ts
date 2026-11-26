@@ -6,7 +6,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { RegressionGate, RegressionGateListResponse } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { createGate, listGates } from '@/lib/api/services/gates';
 
 export const runtime = 'nodejs';
@@ -20,6 +20,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     return ok(RegressionGate, await createGate(await readJson(req)), 201);
   });
 }

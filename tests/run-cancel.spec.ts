@@ -18,6 +18,7 @@ import { databaseUrl, dropAndRecreateSchema, migrate, resetDatabase } from '../d
 import { closeDb } from '../db/schema/index.js';
 import { restoreSeed } from './support/fixtures.js';
 import * as cancelRoute from '../app/api/runs/[runId]/cancel/route.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const DB_URL = databaseUrl();
 const GATEWAY_PORT = 18792;
@@ -115,7 +116,7 @@ async function waitFor(what: string, pred: () => Promise<boolean>, timeoutMs: nu
 function postReq(path: string, body?: unknown): NextRequest {
   return new NextRequest(`http://localhost:3000${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...testAuthHeaders('A') },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }

@@ -13,7 +13,6 @@
  */
 import type { ApiError, ErrorCode } from '@eval-platform/contracts';
 import { z } from 'zod';
-import { getRole } from './role.js';
 
 /** 一次失败的业务语义。页面据此决定展示哪段原文。 */
 export class ApiClientError extends Error {
@@ -44,6 +43,8 @@ export interface ClientOptions {
   readonly fetchImpl?: typeof fetch;
   /** 服务端渲染时需要绝对地址；浏览器里留空即可。 */
   readonly baseUrl?: string;
+  /** 额外请求头（如解锁接口传 `x-api-key`）。 */
+  readonly headers?: Record<string, string>;
 }
 
 async function readEnvelope(res: Response, fallbackCode: ErrorCode): Promise<ApiClientError> {
@@ -89,7 +90,7 @@ async function readEnvelope(res: Response, fallbackCode: ErrorCode): Promise<Api
  */
 async function send<T extends z.ZodTypeAny>(
   schema: T,
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
   options: ClientOptions,
   body: unknown,
@@ -97,12 +98,12 @@ async function send<T extends z.ZodTypeAny>(
   const doFetch = options.fetchImpl ?? globalThis.fetch;
   const url = `${options.baseUrl ?? ''}${path}`;
 
-  const headers: Record<string, string> = { accept: 'application/json' };
-  // MVP 角色模拟（裁定 1）：所有请求统一携带 X-Role（缺省 A）。
-  // 服务端只有 decision 路由读它（非 B → 403 FORBIDDEN）；其余路由忽略该头。
-  headers['x-role'] = getRole();
-  const init: RequestInit = { method, headers };
-  if (method !== 'GET') {
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+    ...(options.headers ?? {}),
+  };
+  const init: RequestInit = { method, headers, credentials: 'same-origin' };
+  if (method !== 'GET' && method !== 'DELETE') {
     headers['content-type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
@@ -188,6 +189,15 @@ export async function apiPatch<T extends z.ZodTypeAny>(
   options: ClientOptions = {},
 ): Promise<z.output<T>> {
   return send(schema, 'PATCH', path, options, body);
+}
+
+/** `DELETE path` 并过一遍契约（用于锁定清除会话 Cookie）。 */
+export async function apiDelete<T extends z.ZodTypeAny>(
+  schema: T,
+  path: string,
+  options: ClientOptions = {},
+): Promise<z.output<T>> {
+  return send(schema, 'DELETE', path, options, undefined);
 }
 
 /** 把 `ApiClientError` 还原成契约里的 `ApiError` 形状（供 React state 使用）。 */

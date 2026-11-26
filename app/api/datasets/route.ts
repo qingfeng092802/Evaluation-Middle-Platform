@@ -3,7 +3,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { DatasetListQuery, DatasetListResponse, Dataset } from '@eval-platform/contracts';
-import { handle, ok, parseQuery, readJson } from '@/lib/api/http';
+import { handle, ok, parseQuery, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { pageMeta } from '@/lib/api/paging';
 import { createDataset, listDatasetPage } from '@/lib/api/services/datasets';
 
@@ -20,6 +20,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const created = await createDataset(await readJson(req));
     return ok(Dataset, created, 201);
   });

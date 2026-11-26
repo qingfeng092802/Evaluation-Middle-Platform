@@ -30,6 +30,7 @@ import { runSeed } from '../scripts/seed.js';
 import { getProviderForExecution, listProviderViews } from '../db/repo/modelProviders.js';
 import * as providersRoute from '../app/api/providers/route.js';
 import * as providerProbeRoute from '../app/api/providers/[providerId]/probe/route.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const BASE = 'http://localhost:3000';
 
@@ -37,13 +38,15 @@ const BASE = 'http://localhost:3000';
 const SENTINEL = 'SENTINEL-CIPHERTEXT-MUST-NOT-LEAK-7f3a';
 
 function req(path: string, init?: { method?: string; body?: unknown }): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`${BASE}${path}`, {
-    method: init?.method ?? 'GET',
+    method,
     ...(init?.body === undefined
-      ? {}
+      ? (Object.keys(auth).length === 0 ? {} : { headers: auth })
       : {
           body: JSON.stringify(init.body),
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', ...auth },
         }),
   });
 }

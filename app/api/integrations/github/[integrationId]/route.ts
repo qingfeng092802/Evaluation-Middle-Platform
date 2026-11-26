@@ -7,7 +7,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { GithubIntegration } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { getIntegration, updateIntegration } from '@/lib/api/services/githubIntegrations';
 
 export const runtime = 'nodejs';
@@ -28,6 +28,7 @@ export async function PATCH(
   ctx: { params: Promise<{ integrationId: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { integrationId } = await ctx.params;
     return ok(GithubIntegration, await updateIntegration(integrationId, await readJson(req)));
   });

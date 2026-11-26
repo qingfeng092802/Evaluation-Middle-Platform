@@ -31,6 +31,7 @@ import { describe, expect, it } from 'vitest';
 import { DataTable } from '../components/ui/data-table';
 import { datasetsTableColumns } from '../components/datasets/datasets-table-columns';
 import { EDGE_PATH, tryLocalChromium, waitUntil } from '../scripts/pw-local.js';
+import { ensureTestAuthEnv } from './support/auth.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = process.env['PG_BASE'] ?? 'http://127.0.0.1:3000';
@@ -445,6 +446,23 @@ describe.skipIf(LIVE_ITEMS === null || LAUNCHER === null)(
 
           await page.goto(`${BASE}/datasets`, { waitUntil: 'networkidle' });
           await page.waitForTimeout(1_200);
+
+          // 阶段二写接口鉴权：通过顶栏「Key 解锁」拿 HttpOnly Cookie 后再点校验
+          const { keyA } = ensureTestAuthEnv();
+          if ((await page.locator('input[aria-label="API Key"]').count()) > 0) {
+            await page.evaluate(`(() => {
+              const input = document.querySelector('input[aria-label="API Key"]');
+              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+              setter.call(input, ${JSON.stringify(keyA)});
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+            })()`);
+            await page.locator('button', { hasText: '解锁' }).first().click();
+            await waitUntil(
+              async () =>
+                ((await page.evaluate(`(() => document.querySelector('[data-testid="auth-role-badge"]') !== null)()`)) as boolean),
+              { timeoutMs: 10_000, message: '等待顶栏 Key 解锁完成' },
+            );
+          }
 
           // ---- 面板三件套 ----
           const panel = (await page.evaluate(`(() => {

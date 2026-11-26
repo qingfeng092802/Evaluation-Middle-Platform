@@ -9,7 +9,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { ModelProvider } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { updateProvider } from '@/lib/api/services/providers';
 
 export const runtime = 'nodejs';
@@ -20,6 +20,7 @@ export async function PATCH(
   ctx: { params: Promise<{ providerId: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { providerId } = await ctx.params;
     return ok(ModelProvider, await updateProvider(providerId, await readJson(req)));
   });

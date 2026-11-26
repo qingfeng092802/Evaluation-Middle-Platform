@@ -23,6 +23,7 @@ import { insertPendingRun, restoreSeed, type PendingRunFixture } from './support
 // Route Handlers（M3 Batch 1 新增；RED 阶段 baselines 路由尚不存在）
 import * as baselinesRoute from '../app/api/baselines/route.js';
 import * as resolutionRoute from '../app/api/baselines/resolution/route.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const DB_URL = process.env['DATABASE_URL'];
 
@@ -33,13 +34,15 @@ const DB_URL = process.env['DATABASE_URL'];
 const BASE = 'http://localhost:3000';
 
 function req(path: string, init?: { method?: string; body?: unknown }): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`${BASE}${path}`, {
-    method: init?.method ?? 'GET',
+    method,
     ...(init?.body === undefined
-      ? {}
+      ? (Object.keys(auth).length === 0 ? {} : { headers: auth })
       : {
           body: JSON.stringify(init.body),
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', ...auth },
         }),
   });
 }

@@ -5,7 +5,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { PageQuery, Target, TargetListResponse } from '@eval-platform/contracts';
-import { handle, ok, parseQuery, readJson } from '@/lib/api/http';
+import { handle, ok, parseQuery, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { pageMeta } from '@/lib/api/paging';
 import { createTarget, listTargetPage } from '@/lib/api/services/targets';
 
@@ -22,6 +22,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     return ok(Target, await createTarget(await readJson(req)), 201);
   });
 }

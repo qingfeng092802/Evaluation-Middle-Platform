@@ -18,6 +18,7 @@ import { connect, databaseUrl, dropAndRecreateSchema, migrate, resetDatabase } f
 import { closeDb } from '../db/schema/index.js';
 import { runSeed } from '../scripts/seed.js';
 import { FIXTURE_MODEL_ID } from '../db/seed/fixture-provider.js';
+import { testAuthHeaders } from './support/auth.js';
 
 // Route Handlers（按 Next 的文件路由映射导入）
 import * as datasetsRoute from '../app/api/datasets/route.js';
@@ -40,13 +41,15 @@ import * as runCaseDetailRoute from '../app/api/runs/[runId]/cases/[caseKey]/rou
 const BASE = 'http://localhost:3000';
 
 function req(path: string, init?: { method?: string; body?: unknown }): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`${BASE}${path}`, {
-    method: init?.method ?? 'GET',
+    method,
     ...(init?.body === undefined
-      ? {}
+      ? (Object.keys(auth).length === 0 ? {} : { headers: auth })
       : {
           body: JSON.stringify(init.body),
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', ...auth },
         }),
   });
 }

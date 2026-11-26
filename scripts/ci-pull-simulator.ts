@@ -26,7 +26,15 @@ import { fileURLToPath } from 'node:url';
 
 import { GateResultEnvelope } from '@eval-platform/contracts';
 
+const HERE = dirname(fileURLToPath(import.meta.url));
+try {
+  process.loadEnvFile(join(HERE, '..', '.env'));
+} catch {
+  // 无 .env 时沿用环境变量
+}
+
 const BASE = process.env['CI_SIM_BASE'] ?? 'http://127.0.0.1:3000';
+const API_KEY = process.env['PLATFORM_API_KEY'] ?? '';
 
 // ---------------------------------------------------------------------------
 // HTTP 小助手（e2e-demo 同款：ok 返回 JSON，非 ok 抛错；另给一个不抛的探针版）
@@ -37,9 +45,11 @@ interface JsonInit extends RequestInit {
 }
 
 async function j(path: string, init?: JsonInit): Promise<any> {
+  const isWrite = (init?.method ?? 'GET').toUpperCase() !== 'GET';
+  const authHeader = isWrite && API_KEY !== '' ? { 'x-api-key': API_KEY } : {};
   const res = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+    headers: { 'content-type': 'application/json', ...authHeader, ...(init?.headers ?? {}) },
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {

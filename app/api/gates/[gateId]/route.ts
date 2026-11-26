@@ -6,7 +6,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { RegressionGate } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { updateGate } from '@/lib/api/services/gates';
 
 export const runtime = 'nodejs';
@@ -17,6 +17,7 @@ export async function PATCH(
   ctx: { params: Promise<{ gateId: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { gateId } = await ctx.params;
     return ok(RegressionGate, await updateGate(gateId, await readJson(req)));
   });

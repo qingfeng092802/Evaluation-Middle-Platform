@@ -1,9 +1,10 @@
 /**
  * `POST /api/baselines/{baselineId}/decision` · 确认 / 驳回（`US-020`，仅 ROLE-B）。
  *
- * ## 角色约定（需求方 2026-11-15 裁定 1）
- * MVP 阶段角色由 **`X-Role: A|B` 请求头模拟（缺省 `A`）**；本路由**仅 ROLE-B**，
- * 非 B（含缺头）→ 403 `FORBIDDEN`。提名（ROLE-A）不经过本路由。
+ * ## 角色约定（阶段二安全加固）
+ * 角色由服务端校验 `x-api-key` 或 HttpOnly 会话 Cookie 映射（不再信任 `X-Role` 请求头）。
+ * 本路由**仅 ROLE-B**（`PLATFORM_ADMIN_KEY`）：未认证 → 401 `UNAUTHORIZED`；
+ * 非 B（含 ROLE-A 与伪造 `X-Role: B`）→ 403 `FORBIDDEN`。
  *
  * ## 流转与冲突（数据库当裁判，仓储/路由层不重复实现）
  * - `trg_baselines_guard`（0016）：已裁定（CONFIRMED/REJECTED）的行不可 re-decide，
@@ -15,7 +16,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { Baseline } from '@eval-platform/contracts';
-import { ForbiddenError, handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { decideBaseline } from '@/lib/api/services/baselines';
 
 export const runtime = 'nodejs';
@@ -26,10 +27,7 @@ export async function POST(
   ctx: { params: Promise<{ baselineId: string }> },
 ): Promise<Response> {
   return handle(async () => {
-    // MVP 阶段角色模拟：缺省即 ROLE-A，只有显式 `X-Role: B` 才放行（裁定 1）
-    if ((req.headers.get('x-role') ?? 'A').toUpperCase() !== 'B') {
-      throw new ForbiddenError('确认 / 驳回仅 ROLE-B 可用（X-Role: B）');
-    }
+    await requireAuthenticatedRole(req, 'B');
     const { baselineId } = await ctx.params;
     return ok(Baseline, await decideBaseline(baselineId, await readJson(req)));
   });

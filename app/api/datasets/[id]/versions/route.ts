@@ -6,7 +6,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { DatasetVersion, DatasetVersionListResponse } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { pageMeta } from '@/lib/api/paging';
 import { commitDatasetVersion, listDatasetVersions } from '@/lib/api/services/datasets';
 
@@ -29,6 +29,7 @@ export async function POST(
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { id } = await ctx.params;
     const version = await commitDatasetVersion(id, await readJson(req));
     // 201 + 版本行（详情由 GET /versions/{versionNo} 取，避免一次响应塞 50 条 Case）

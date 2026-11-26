@@ -23,6 +23,8 @@ import * as gatesRoute from '../app/api/gates/route.js';
 import * as resultsRoute from '../app/api/gates/results/[runId]/route.js';
 import * as tokenRoute from '../app/api/gates/[gateId]/callback-token/route.js';
 
+import { testAuthHeaders } from './support/auth.js';
+
 const DB_URL = process.env['DATABASE_URL'];
 const BASE = 'http://localhost:3000';
 
@@ -30,12 +32,16 @@ function req(
   path: string,
   init?: { method?: string; body?: unknown; headers?: Record<string, string> },
 ): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`${BASE}${path}`, {
-    method: init?.method ?? 'GET',
-    ...(init?.headers === undefined ? {} : { headers: init.headers }),
+    method,
+    ...(init?.headers === undefined && Object.keys(auth).length === 0
+      ? {}
+      : { headers: { ...auth, ...(init?.headers ?? {}) } }),
     ...(init?.body === undefined
       ? {}
-      : { body: JSON.stringify(init.body), headers: { 'content-type': 'application/json', ...init.headers } }),
+      : { body: JSON.stringify(init.body), headers: { 'content-type': 'application/json', ...auth, ...(init?.headers ?? {}) } }),
   });
 }
 

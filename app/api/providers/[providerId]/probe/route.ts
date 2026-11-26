@@ -11,7 +11,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { ModelProviderProbeRequest, ModelProviderProbeResult } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { probeProvider } from '@/lib/api/services/providers';
 
 export const runtime = 'nodejs';
@@ -22,6 +22,7 @@ export async function POST(
   ctx: { params: Promise<{ providerId: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { providerId } = await ctx.params;
     // 请求体可为空（表示「用库里已存的配置去测」），见契约注释。
     const body = ModelProviderProbeRequest.parse(await readJson(req));

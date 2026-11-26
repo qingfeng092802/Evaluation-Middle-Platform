@@ -6,17 +6,18 @@
  */
 import type { NextRequest } from 'next/server';
 import { CallbackTokenResponse } from '@eval-platform/contracts';
-import { handle, ok } from '@/lib/api/http';
+import { handle, ok, requireAuthenticatedRole } from '@/lib/api/http';
 import { registerCallbackToken } from '@/lib/api/services/gates';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   ctx: { params: Promise<{ gateId: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { gateId } = await ctx.params;
     return ok(CallbackTokenResponse, await registerCallbackToken(gateId));
   });

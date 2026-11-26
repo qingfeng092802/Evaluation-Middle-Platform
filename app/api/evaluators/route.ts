@@ -6,7 +6,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { EvaluatorTemplate, EvaluatorTemplateListResponse } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { createEvaluatorTemplate, listEvaluatorTemplates } from '@/lib/api/services/evaluators';
 
 export const runtime = 'nodejs';
@@ -17,7 +17,8 @@ export async function GET(_req: NextRequest): Promise<Response> {
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
-  return handle(async () =>
-    ok(EvaluatorTemplate, await createEvaluatorTemplate(await readJson(req)), 201),
-  );
+  return handle(async () => {
+    await requireAuthenticatedRole(req);
+    return ok(EvaluatorTemplate, await createEvaluatorTemplate(await readJson(req)), 201);
+  });
 }

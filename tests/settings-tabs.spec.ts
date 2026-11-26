@@ -12,6 +12,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { EDGE_PATH, tryLocalChromium, waitUntil, type PwPage } from '../scripts/pw-local.js';
+import { ensureTestAuthEnv, testAuthHeaders } from './support/auth.js';
 
 
 const BASE = process.env['PG_BASE'] ?? 'http://127.0.0.1:3000';
@@ -48,10 +49,43 @@ async function openTab(label: string): Promise<void> {
   await page.locator('button', { hasText: label }).first().click();
 }
 
-/** 把角色写进 localStorage 并刷新（getRole 懒 hydration，刷新后生效）。 */
+/** 通过顶栏「Key 解锁」真实提交密钥换取 HttpOnly Cookie（不碰 localStorage）。 */
 async function setRoleAndReload(role: 'A' | 'B'): Promise<void> {
-  await page.evaluate(`(() => { localStorage.setItem('eval-platform.role', ${JSON.stringify(role)}); })()`);
+  const { keyA, keyB } = ensureTestAuthEnv();
+  const key = role === 'B' ? keyB : keyA;
+
+  const hasLock = (await page.locator('button', { hasText: '锁定' }).count()) > 0;
+  if (hasLock) {
+    await page.locator('button', { hasText: '锁定' }).first().click();
+    await waitUntil(
+      async () =>
+        ((await page.evaluate(`(() => document.querySelector('input[aria-label="API Key"]') !== null)()`)) as boolean),
+      { timeoutMs: 10_000, message: '等待锁定后出现 API Key 输入框' },
+    );
+  }
+
+  await page.evaluate(`(() => {
+    const input = document.querySelector('input[aria-label="API Key"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, ${JSON.stringify(key)});
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await page.locator('button', { hasText: '解锁' }).first().click();
+  await waitUntil(
+    async () =>
+      ((await page.evaluate(
+        `(() => (document.querySelector('[data-testid="auth-role-badge"]')?.textContent || '').includes(${JSON.stringify(`ROLE-${role}`)}))()`,
+      )) as boolean),
+    { timeoutMs: 10_000, message: `等待解锁为 ROLE-${role}` },
+  );
   await page.reload({ waitUntil: 'networkidle' });
+  await waitUntil(
+    async () =>
+      ((await page.evaluate(
+        `(() => (document.querySelector('[data-testid="auth-role-badge"]')?.textContent || '').includes(${JSON.stringify(`ROLE-${role}`)}))()`,
+      )) as boolean),
+    { timeoutMs: 10_000, message: `刷新后 HttpOnly Cookie 应保持 ROLE-${role}` },
+  );
 }
 
 /** 在指定 Tab 的评测集下拉里选中某集：等选项出现 → 原生 setter + change（React 受控）。 */
@@ -99,7 +133,7 @@ describe('PG-09 双 Tab · 真实浏览器', () => {
     if (SKIP_REASON !== null) return ctx.skip();
     await fetch(`${BASE}/api/baselines`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...testAuthHeaders('A') },
       body: JSON.stringify({ datasetId, evalRunId: runPool[0]!.id, note: 'settings-tabs 浏览器档预置提名' }),
     });
 
@@ -163,7 +197,7 @@ describe('PG-09 双 Tab · 真实浏览器', () => {
     // 幂等预置集成（201 新建 / 409 名称冲突均可——重跑不炸）
     const createRes = await fetch(`${BASE}/api/integrations/github`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...testAuthHeaders('A') },
       body: JSON.stringify({
         name: 'settings-tabs 浏览器档集成',
         appId: '123456',

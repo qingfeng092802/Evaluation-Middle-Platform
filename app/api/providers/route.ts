@@ -9,7 +9,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { ModelProvider, ModelProviderListResponse } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { pageMeta } from '@/lib/api/paging';
 import { createProvider, listProviders } from '@/lib/api/services/providers';
 
@@ -25,6 +25,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     return ok(ModelProvider, await createProvider(await readJson(req)), 201);
   });
 }

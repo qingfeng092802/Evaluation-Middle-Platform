@@ -7,7 +7,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { EvaluatorTemplate } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { updateEvaluatorTemplate } from '@/lib/api/services/evaluators';
 
 export const runtime = 'nodejs';
@@ -18,6 +18,7 @@ export async function PATCH(
   ctx: { params: Promise<{ evaluatorId: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { evaluatorId } = await ctx.params;
     return ok(EvaluatorTemplate, await updateEvaluatorTemplate(evaluatorId, await readJson(req)));
   });

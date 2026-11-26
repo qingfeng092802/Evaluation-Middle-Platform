@@ -10,7 +10,7 @@ import {
   EvalRunListQuery,
   EvalRunListResponse,
 } from '@eval-platform/contracts';
-import { handle, ok, parseQuery, readJson } from '@/lib/api/http';
+import { handle, ok, parseQuery, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { pageMeta } from '@/lib/api/paging';
 import { createRunAndLoad, listRunPage } from '@/lib/api/services/runs';
 
@@ -32,6 +32,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const detail = await createRunAndLoad(await readJson(req));
     return ok(EvalRunDetail, detail, 201);
   });

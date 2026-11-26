@@ -33,6 +33,7 @@ import * as tokenRoute from '../app/api/gates/[gateId]/callback-token/route.js';
 import * as resultsRoute from '../app/api/gates/results/[runId]/route.js';
 import * as baselinesRoute from '../app/api/baselines/route.js';
 import * as decisionRoute from '../app/api/baselines/[baselineId]/decision/route.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const DB_URL = process.env['DATABASE_URL'];
 const BASE = 'http://localhost:3000';
@@ -41,9 +42,11 @@ function req(
   path: string,
   init?: { method?: string; body?: unknown; headers?: Record<string, string> },
 ): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`${BASE}${path}`, {
-    method: init?.method ?? 'GET',
-    headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+    method,
+    headers: { 'content-type': 'application/json', ...auth, ...(init?.headers ?? {}) },
     ...(init?.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   });
 }
@@ -270,7 +273,7 @@ describe('GET /api/baselines · 待确认提名列表', () => {
       req(`/api/baselines/${confirmedId}/decision`, {
         method: 'POST',
         body: { approve: true },
-        headers: { 'x-role': 'B' },
+        headers: testAuthHeaders('B'),
       }),
       params({ baselineId: confirmedId }),
     );

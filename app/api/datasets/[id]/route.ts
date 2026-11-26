@@ -6,7 +6,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { Dataset } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { getDatasetOrThrow, updateDataset } from '@/lib/api/services/datasets';
 
 export const runtime = 'nodejs';
@@ -27,6 +27,7 @@ export async function PATCH(
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    await requireAuthenticatedRole(req);
     const { id } = await ctx.params;
     return ok(Dataset, await updateDataset(id, await readJson(req)));
   });

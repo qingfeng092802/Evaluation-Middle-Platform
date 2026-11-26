@@ -5,7 +5,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { PrTriggerRule, PrTriggerRuleListResponse } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { createTriggerRule, listTriggerRules } from '@/lib/api/services/prTriggerRules';
 
 export const runtime = 'nodejs';
@@ -19,5 +19,8 @@ export async function GET(req: NextRequest): Promise<Response> {
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
-  return handle(async () => ok(PrTriggerRule, await createTriggerRule(await readJson(req)), 201));
+  return handle(async () => {
+    await requireAuthenticatedRole(req);
+    return ok(PrTriggerRule, await createTriggerRule(await readJson(req)), 201);
+  });
 }

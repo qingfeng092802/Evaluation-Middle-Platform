@@ -16,6 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EDGE_PATH, tryLocalChromium, waitUntil, type PwPage } from '../scripts/pw-local.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const BASE = process.env['PG_BASE'] ?? 'http://127.0.0.1:3000';
 const SHOT_DIR = process.env['PG08_SHOT_DIR'] ?? null;
@@ -117,6 +118,7 @@ beforeAll(async () => {
   if ((await resolution()) !== baseRun) {
     const nom = await apiJson('/api/baselines', {
       method: 'POST',
+      headers: testAuthHeaders('A'),
       body: JSON.stringify({ datasetId, evalRunId: baseRun, note: 'PG-08 验收：真实基线确认' }),
     });
     // 201 = 新提名；409 = 已提名过（幂等重跑），两者都收敛到「可决定」状态
@@ -130,7 +132,7 @@ beforeAll(async () => {
     expect(baselineId, '找到待决定基线').not.toBe('');
     const dec = await apiJson(`/api/baselines/${baselineId}/decision`, {
       method: 'POST',
-      headers: { 'x-role': 'B' },
+      headers: testAuthHeaders('B'),
       body: JSON.stringify({ approve: true }),
     });
     expect(dec.status, 'ROLE-B 确认基线').toBe(200);

@@ -6,7 +6,7 @@
  */
 import type { NextRequest } from 'next/server';
 import { GithubIntegration, GithubIntegrationListResponse } from '@eval-platform/contracts';
-import { handle, ok, readJson } from '@/lib/api/http';
+import { handle, ok, readJson, requireAuthenticatedRole } from '@/lib/api/http';
 import { createIntegration, listIntegrations } from '@/lib/api/services/githubIntegrations';
 
 export const runtime = 'nodejs';
@@ -17,5 +17,8 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
-  return handle(async () => ok(GithubIntegration, await createIntegration(await readJson(req)), 201));
+  return handle(async () => {
+    await requireAuthenticatedRole(req);
+    return ok(GithubIntegration, await createIntegration(await readJson(req)), 201);
+  });
 }

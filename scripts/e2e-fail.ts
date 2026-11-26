@@ -8,12 +8,25 @@
  * 为什么单独成脚本：这条路径要求网关**不在**，而正向脚本要求网关**在**。
  * 同一个进程里切换会引入时序不确定性（旧连接池可能仍持有 socket）。
  */
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+try {
+  process.loadEnvFile(join(HERE, '..', '.env'));
+} catch {
+  // 无 .env 时沿用环境变量
+}
+
 const BASE = process.env['E2E_BASE'] ?? 'http://127.0.0.1:3000';
+const API_KEY = process.env['PLATFORM_API_KEY'] ?? '';
 
 async function j(path: string, init?: RequestInit): Promise<any> {
+  const isWrite = (init?.method ?? 'GET').toUpperCase() !== 'GET';
+  const authHeader = isWrite && API_KEY !== '' ? { 'x-api-key': API_KEY } : {};
   const res = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+    headers: { 'content-type': 'application/json', ...authHeader, ...(init?.headers ?? {}) },
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(`${path} → ${String(res.status)}: ${JSON.stringify(body)}`);

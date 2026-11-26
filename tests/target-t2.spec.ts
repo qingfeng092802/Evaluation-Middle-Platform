@@ -28,6 +28,7 @@ import { executeCase } from '../lib/runner/execute-case.js';
 
 import * as targetsRoute from '../app/api/targets/route.js';
 import * as targetIdRoute from '../app/api/targets/[id]/route.js';
+import { testAuthHeaders } from './support/auth.js';
 
 const DB_URL = process.env['DATABASE_URL'];
 const BASE = 'http://localhost:3000';
@@ -39,11 +40,13 @@ function req(
   path: string,
   init?: { method?: string; body?: unknown },
 ): NextRequest {
+  const method = init?.method ?? 'GET';
+  const auth = method === 'GET' ? {} : testAuthHeaders('A');
   return new NextRequest(`${BASE}${path}`, {
-    method: init?.method ?? 'GET',
+    method,
     ...(init?.body === undefined
-      ? {}
-      : { body: JSON.stringify(init.body), headers: { 'content-type': 'application/json' } }),
+      ? (Object.keys(auth).length === 0 ? {} : { headers: auth })
+      : { body: JSON.stringify(init.body), headers: { 'content-type': 'application/json', ...auth } }),
   });
 }
 
