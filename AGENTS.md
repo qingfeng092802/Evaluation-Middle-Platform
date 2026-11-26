@@ -22,8 +22,8 @@
 
 ```bash
 cd "D:/Evaluation Middle Platform/src"
-git log --oneline -9          # 头部应为 5277fd5 merge(M2)…
+git log --oneline -5          # 查看主干最新状态（已包含 v0.2.0-m5 与后续安全/构建加固提交）
 git status --porcelain -uall  # 应为空
 ```
 
-当前状态：**M1 与 M2 已完成合并并推送远端（`main` = `origin/main` = `5277fd5`，`v0.1.0-m2` 已推）。M3 已立项：`docs/Spec/SPEC-M3.md` v0.2，七条裁定已回填（2026-11-14），Batch 1 未开工。**
+当前状态：**M1 – M5 全部里程碑（含 `v0.2.0-m5`）及安全加固、真模型 T1 闭环均已并入 `main` 并推送 `origin/main`。唯一研发事实源与最新交接明细见 [`docs/HANDOFF.md`](docs/HANDOFF.md)。**
