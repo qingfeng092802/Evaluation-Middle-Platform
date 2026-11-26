@@ -45,12 +45,12 @@ describe('taskCommands · 迁移与种子必须先于任何服务启动', () => 
 
 describe('serviceCommands · 常驻进程', () => {
   it('顺序为 fixture → worker → next', () => {
-    const cmds = serviceCommands({ appPort: 3000, fixturePort: 8787 });
+    const cmds = serviceCommands({ appPort: 3000, fixturePort: 18787 });
     expect(cmds.map((c) => c.name)).toEqual(['fixture', 'worker', 'next']);
   });
 
   it('next 走 `next dev -p <port>`，端口来自入参', () => {
-    const [next] = serviceCommands({ appPort: 3101, fixturePort: 8787 }).filter(
+    const [next] = serviceCommands({ appPort: 3101, fixturePort: 18787 }).filter(
       (c) => c.name === 'next',
     );
     expect(next).toBeDefined();
@@ -71,21 +71,21 @@ describe('serviceCommands · 常驻进程', () => {
   });
 
   it('worker 与 next 各自带 `--import tsx` / next bin，均不经过 shell', () => {
-    for (const c of serviceCommands({ appPort: 3000, fixturePort: 8787 })) {
+    for (const c of serviceCommands({ appPort: 3000, fixturePort: 18787 })) {
       if (c.name === 'next') continue; // next 是已编译的 JS，不需要 tsx
       expect(c.argv.slice(1, 3)).toEqual(['--import', 'tsx']);
     }
     // 任何一步都不许拼 shell 语法：Windows 上 `&&`/`|` 会让 spawn 直接报 ENOENT
-    for (const c of [...taskCommands(), ...serviceCommands({ appPort: 3000, fixturePort: 8787 })]) {
+    for (const c of [...taskCommands(), ...serviceCommands({ appPort: 3000, fixturePort: 18787 })]) {
       expect(flat(c.argv)).not.toMatch(/&&|\|\||;|\|/);
     }
   });
 });
 
 describe('默认值与数据库等待目标', () => {
-  it('默认端口与 SPEC 一致（3000 / 8787）', () => {
+  it('默认端口与配置一致（3000 / 18787）', () => {
     expect(DEFAULT_APP_PORT).toBe(3000);
-    expect(DEFAULT_FIXTURE_PORT).toBe(8787);
+    expect(DEFAULT_FIXTURE_PORT).toBe(18787);
   });
 
   it('等待的库是 docker-compose 暴露的 5433，而不是本机 5432', () => {

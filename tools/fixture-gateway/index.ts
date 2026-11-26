@@ -20,7 +20,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const HOST = '127.0.0.1';
-const PORT = Number(process.env['FIXTURE_PORT'] ?? 8787);
+const PORT = Number(process.env['FIXTURE_PORT'] ?? 18787);
 const FAIL_MODE = (process.env['FIXTURE_FAIL_MODE'] ?? '').trim();
 const DELAY_MS = Number(process.env['FIXTURE_DELAY_MS'] ?? 0);
 const PREFIX = '[fixture] ';

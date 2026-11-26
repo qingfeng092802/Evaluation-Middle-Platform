@@ -136,7 +136,7 @@ export async function processRun(runId: string, claimEpoch: number): Promise<voi
 
     if (detail.evaluators.length === 0) {
       log(`run ${runId} 没有算子快照，直接聚合终态`);
-      await finalizeRun(runId, false);
+      await finalizeRun(runId, await isCancelRequested(runId));
       return;
     }
 
@@ -198,11 +198,17 @@ export async function processRun(runId: string, claimEpoch: number): Promise<voi
 
     const resolveJudgeChat = await buildJudgeChatResolver(evaluators);
 
+    let cancelledByRequest = false;
     const tasks = cases
       .filter((c) => !done.has(c.caseKey)) // 重跑时跳过已写入的 Case（幂等）
       .map((c) =>
         limit(async () => {
-          if (shuttingDown) return; // 优雅退出：不再开新 Case
+          if (shuttingDown || lostOwnership || cancelledByRequest) return;
+          if (await isCancelRequested(runId)) {
+            cancelledByRequest = true;
+            log(`run ${runId} 检测到取消请求，中断剩余 Case`);
+            return;
+          }
           const outcome = await executeCase({
             runId,
             case: c,
@@ -239,7 +245,7 @@ export async function processRun(runId: string, claimEpoch: number): Promise<voi
 
     await Promise.all(tasks);
 
-    const cancelled = await isCancelRequested(runId);
+    const cancelled = cancelledByRequest || (await isCancelRequested(runId));
     const status = await finalizeRun(runId, cancelled);
     log(`run ${runId} 终态 ${status}`);
   } finally {

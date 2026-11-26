@@ -231,7 +231,7 @@ describe('M5 Batch 2 · Webhook 入站（真实 HTTP：Mock GitHub → 平台挂
   let integrationId: string;
 
   beforeEach(async () => {
-    w = await buildCompareWorld({ name: 'webhook-in', baseline: { name: 'b', evaluators: [], cases: [] }, current: { name: 'c', evaluators: [], cases: [] } });
+    w = await buildCompareWorld({ name: 'webhook-in', baseline: { name: 'b', evaluators: [{ key: 'json_schema', kind: 'rule', orderIndex: 0 }], cases: [{ caseKey: 'c1', score: 0.5, operatorScores: [{ key: 'json_schema', kind: 'rule', score: 0.5 }] }] }, current: { name: 'c', evaluators: [{ key: 'json_schema', kind: 'rule', orderIndex: 0 }], cases: [{ caseKey: 'c1', score: 0.3, operatorScores: [{ key: 'json_schema', kind: 'rule', score: 0.3 }] }] } });
     integrationId = await createIntegrationOverHttp('主仓库集成', `PEM-${PEM_SENTINEL}`, SECRET);
     await addBranchRule(integrationId, w.datasetId);
   });
@@ -251,7 +251,7 @@ describe('M5 Batch 2 · Webhook 入站（真实 HTTP：Mock GitHub → 平台挂
     expect(await deliveryRows(deliveryId)).toHaveLength(0);
   });
 
-  it('opened 合法签名 → 200 TRIGGERED（占位触发，runId=null），delivery 落账', async () => {
+  it('opened 合法签名 → 200 TRIGGERED（真实建 run）+ delivery runId 回填', async () => {
     const deliveryId = 'opened-1';
     const out = await githubEmit({
       payload: { action: 'opened', number: 2, repository: { full_name: 'o/r' }, pull_request: { head: { sha: 'b1b2c3d4e5f6', ref: 'feat' }, base: { ref: 'main' }, labels: [], html_url: 'https://github.com/o/r/pull/2' } },
@@ -264,7 +264,8 @@ describe('M5 Batch 2 · Webhook 入站（真实 HTTP：Mock GitHub → 平台挂
     const body = WebhookResponse.parse(out.platformBody);
     expect(body.status).toBe('TRIGGERED');
     expect(body.deduped).toBe(false);
-    expect(body.runId).toBeNull();
+    expect(body.runId).not.toBeNull();
+    expect(body.runId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
     const rows = await deliveryRows(deliveryId);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.processed_status).toBe('TRIGGERED');
@@ -342,12 +343,12 @@ describe('M5 Batch 2 · Webhook 入站（真实 HTTP：Mock GitHub → 平台挂
     expect(out.platformStatus, JSON.stringify(out.platformBody)).toBe(200);
     expect(WebhookResponse.parse(out.platformBody)).toMatchObject({ status: 'TRIGGERED' });
 
-    const row = await getPool().query<{ cancel_requested: boolean; status: string }>(
-      `SELECT cancel_requested, status FROM eval_runs WHERE id = $1`,
+    const row = await getPool().query<{ cancel_requested_at: string | null; status: string }>(
+      `SELECT cancel_requested_at, status FROM eval_runs WHERE id = $1`,
       [oldRunId],
     );
-    expect(row.rows[0]!.cancel_requested).toBe(true);
-    expect(row.rows[0]!.status).toBe('RUNNING'); // 只置请求位；实际终止由 worker 协作式完成（Batch 2 不杀进程）
+    expect(row.rows[0]!.cancel_requested_at).not.toBeNull();
+    expect(row.rows[0]!.status).toBe('RUNNING'); // 只置取消请求位；实际终止由 worker 协作式完成
   }, 60_000);
 
   it('API 级泄密扫描：创建/详情/404 错误响应零凭据明文，只有布尔位', async () => {

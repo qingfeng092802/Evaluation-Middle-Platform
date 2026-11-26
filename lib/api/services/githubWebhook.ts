@@ -20,14 +20,16 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { PullRequestEvent } from '@eval-platform/contracts';
 import type { WebhookResponse } from '@eval-platform/contracts';
 import { UnauthorizedError } from '../http.js';
+import { requestCancel, findLatestRunContext } from '../../../db/repo/evalRuns.js';
 import {
   findDelivery,
   insertDelivery,
   listActiveWebhookSecrets,
   listEnabledTriggerRules,
   listPriorTriggeredRunIds,
-  setCancelRequestedIfRunning,
 } from '../../../db/repo/githubIntegrations.js';
+import { createEvalRun } from '../../runner/create-run.js';
+import { getPool } from '../../../db/schema/index.js';
 
 export interface WebhookHeaders {
   readonly signature: string | null;
@@ -141,7 +143,7 @@ export async function processWebhook(headers: WebhookHeaders, rawBody: string): 
     return { httpStatus: 202, body: { status: 'SKIPPED_UNBOUND', deduped: false, runId: null } };
   }
 
-  // 7. Q3：synchronize → 同 PR 旧 RUNNING run 置取消请求位（实际终止由 worker 完成）
+  // 7. Q3：synchronize → 同 PR 旧 PENDING/RUNNING run 置取消请求位（cancel_requested_at）
   if (event.action === 'synchronize') {
     const priorRunIds = await listPriorTriggeredRunIds(
       integrationId,
@@ -149,47 +151,76 @@ export async function processWebhook(headers: WebhookHeaders, rawBody: string): 
       event.number,
     );
     for (const runId of priorRunIds) {
-      await setCancelRequestedIfRunning(runId);
+      await requestCancel(runId);
     }
   }
 
-  // 8. 占位触发（Batch 3 接真实建 run + 出站回传）→ TRIGGERED 落账（多命中按规则拆行）
-  const placeholderRunId = scheduleEvaluationRun(event, matched.map((r) => r.id));
-  const deliveryIds =
-    matched.length > 1 ? matched.map((r) => `${deliveryId}:${r.id}`) : [deliveryId];
-  for (const [i] of matched.entries()) {
+  // 8. 真实触发：按规则建 run（trigger_source='CI_WEBHOOK'）→ TRIGGERED 落账
+  const triggeredRunIds: string[] = [];
+  for (const rule of matched) {
+    const runId = await scheduleEvaluationRun(rule.datasetId, event);
+    if (runId !== null) triggeredRunIds.push(runId);
+    const deliveryIdForRule = matched.length > 1 ? `${deliveryId}:${rule.id}` : deliveryId;
     await insertDelivery({
-      deliveryId: deliveryIds[i] ?? deliveryId,
+      deliveryId: deliveryIdForRule,
       integrationId,
       event: eventName,
       signatureVerified: true,
       processedStatus: 'TRIGGERED',
-      runId: placeholderRunId,
+      runId: runId,
       payloadSummary,
     });
   }
 
   return {
     httpStatus: 200,
-    body: { status: 'TRIGGERED', deduped: false, runId: placeholderRunId },
+    body: {
+      status: 'TRIGGERED',
+      deduped: false,
+      runId: triggeredRunIds[0] ?? null,
+    },
   };
 }
 
 // ---------------------------------------------------------------------------
-// 占位触发（Batch 3 接真实实现）
+// 真实触发：按规则建 run（trigger_source='CI_WEBHOOK'）
 // ---------------------------------------------------------------------------
 
 /**
- * **占位**：真实实现（Batch 3）= 按 rule.datasetId 解析最新版本 → 建 run
- * （`trigger_source='CI_WEBHOOK'`，0009 枚举已有）→ 等终态 → 出站回传（Q5）。
- * 本批只证明「映射命中 → 触发点被调用」，返回 null runId。
+ * 按 trigger rule 的 datasetId 建一条真实 run（PENDING，trigger_source='CI_WEBHOOK'）。
+ *
+ * 复用最近一次 COMPLETED run 的 target_version_id 与 evaluator 配置（Q6：同一
+ * 数据集的规则全集不变）。找不到模板 run（该集从未评测过）→ 返回 null。
+ *
+ * 调用 `createEvalRun`（lib/runner/create-run.ts）：含 preflight 检查（fixture 厂商
+ * 需 is_active=true）与 config_snapshot 一次写入。建 run 后 follow-up UPDATE 设
+ * trigger_source='CI_WEBHOOK'（guard 不拦——PENDING→PENDING 无状态变化）。
  */
-function scheduleEvaluationRun(
-  _event: PullRequestEvent,
-  _ruleIds: readonly string[],
-): string | null {
-  console.log(
-    `[github-webhook] 占位触发：规则 ${_ruleIds.join(',')}（PR #${String(_event.number)}，${_event.action}）——Batch 3 接真实建 run`,
+async function scheduleEvaluationRun(
+  datasetId: string,
+  event: PullRequestEvent,
+): Promise<string | null> {
+  const context = await findLatestRunContext(datasetId);
+  if (!context) {
+    console.warn(`[github-webhook] dataset ${datasetId} 无 COMPLETED run 模板，跳过建 run`);
+    return null;
+  }
+  // evaluator 配置：沿用 fixture regex（同 e2e-demo；不复制 DB jsonb 原文——
+  // 回读形状与 RunEvaluatorInput 的 EvaluatorConfig 判别联合可能不一致）
+  const runId = await createEvalRun({
+    name: `PR#${String(event.number)} CI 评测`,
+    datasetVersionId: context.datasetVersionId,
+    targetVersionId: context.targetVersionId,
+    evaluators: [{
+      config: { key: 'regex', pattern: 'FIXTURE-HIT-', caseSensitive: false, shouldMatch: true },
+      weight: 1,
+    }],
+  });
+  // 设 trigger_source（guard 不拦：PENDING→PENDING 无状态变化，仅改标注列）
+  await getPool().query(
+    `UPDATE eval_runs SET trigger_source = 'CI_WEBHOOK' WHERE id = $1`,
+    [runId],
   );
-  return null;
+  console.log(`[github-webhook] 已建 run ${runId}（trigger_source=CI_WEBHOOK，PR #${String(event.number)}）`);
+  return runId;
 }

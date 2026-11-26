@@ -14,14 +14,14 @@ import type {
   EvalRunDetail,
   RunPreflight,
 } from '@eval-platform/contracts';
-import { EvalCaseResultListQuery, EvalRunCancel } from '@eval-platform/contracts';
+import { EvalCaseResultListQuery, EvalRunCancel, Uuid } from '@eval-platform/contracts';
 import { getRun, getRunDetail, listRuns, requestCancel } from '../../../db/repo/evalRuns.js';
 import { getResultByKey, listResults } from '../../../db/repo/evalCaseResults.js';
 import { getCaseByKey, getRetrievalReadiness, getVersionById } from '../../../db/repo/datasets.js';
 import { hasActiveProvider } from '../../../db/repo/modelProviders.js';
 import { evaluatePreflight } from '../../preflight/index.js';
 import { createEvalRun } from '../../runner/create-run.js';
-import { NotFoundError } from '../http.js';
+import { ConflictError, NotFoundError } from '../http.js';
 
 /** `PG-01` 横幅 / `PG-02` 步骤 3：三条依赖的当前状态。 */
 export async function preflight(opts: {
@@ -77,14 +77,15 @@ export async function createRunAndLoad(raw: unknown): Promise<EvalRunDetail> {
  * 本层不臆断 —— 因此这里只落 `cancel_requested_at`。
  */
 export async function cancelRun(runId: string, raw: unknown): Promise<EvalRunDetail> {
+  const id = Uuid.parse(runId);
   EvalRunCancel.parse(raw ?? {});
-  await getRunOrThrow(runId);
-  const changed = await requestCancel(runId);
+  await getRunOrThrow(id);
+  const changed = await requestCancel(id);
   if (!changed) {
-    const run = await getRunOrThrow(runId);
-    throw new NotFoundError(`运行当前状态 ${run.status} 不可中止`);
+    const run = await getRunOrThrow(id);
+    throw new ConflictError(`运行当前状态 ${run.status} 不可中止`);
   }
-  return getRunDetailOrThrow(runId);
+  return getRunDetailOrThrow(id);
 }
 
 export async function listRunCases(

@@ -1,24 +1,34 @@
 /**
  * M5 Batch 5 · GitHub CI 全链路模拟脚本
  *
- * 真实 Route Handler + 真实 dev 库 + 真实 HTTP + Mock GitHub API（零真实外网）。
+ * 真实 Route Handler + 真实库 + 真实 HTTP + Mock GitHub API（零真实外网）。
  * 全闭环：webhook 验签 → delivery → 规则匹配 → CI 拉取 → 求值 → Status 回传。
  *
- * 前置：dev:all 常驻（dev 库有 COMPLETED run 可用）
  * 用法：npx tsx scripts/github-ci-simulator.ts
  */
-process.env['PROVIDER_KEY_SECRET'] = 'sim-master-secret-for-tests';
-
 import * as crypto from 'node:crypto';
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { NextRequest } from 'next/server';
 
+const HERE = dirname(fileURLToPath(import.meta.url));
+try {
+  process.loadEnvFile(join(HERE, '..', '.env'));
+} catch {
+  // 无 .env 时沿用环境默认
+}
+process.env['PROVIDER_KEY_SECRET'] ??= 'sim-master-secret-for-tests';
+
 import * as integrationRoute from '../app/api/integrations/github/route.js';
+import * as integrationDetailRoute from '../app/api/integrations/github/[integrationId]/route.js';
 import * as webhookRoute from '../app/api/integrations/github/webhook/route.js';
 import * as gatesRoute from '../app/api/gates/route.js';
+import * as rulesRoute from '../app/api/pr-trigger-rules/route.js';
 import * as tokenRoute from '../app/api/gates/[gateId]/callback-token/route.js';
 import * as resultsRoute from '../app/api/gates/results/[runId]/route.js';
+import { databaseUrl } from '../db/migrate.js';
 import { closeDb, getPool } from '../db/schema/index.js';
 import { restoreSeed } from '../tests/support/fixtures.js';
 
@@ -26,7 +36,8 @@ const WEBHOOK_SECRET = 'ci-sim-webhook-secret';
 const APP_ID = '999888';
 const INSTALLATION_ID = '777666';
 const REPO = 'qingfeng092802/eval-demo';
-const HEAD_SHA = 'abcd1234efgh5678';
+const HEAD_SHA = 'abcd1234efgh5678abcd1234efgh5678abcd1234';
+const NEW_SHA = '1122334455667788990011223344556677889900';
 
 // --- Mock GitHub API ---
 const statusPosts: Array<{ sha: string; auth: string; body: Record<string, unknown> }> = [];
@@ -57,6 +68,7 @@ function startMockGithubApi(): Promise<void> {
         res.statusCode = 404; res.end('{}');
       });
     });
+    srv.keepAliveTimeout = 0;
     srv.listen(0, '127.0.0.1', () => {
       ghApiPort = (srv.address() as AddressInfo).port;
       process.env['GITHUB_API_BASE_URL'] = `http://127.0.0.1:${String(ghApiPort)}`;
@@ -68,6 +80,7 @@ function startMockGithubApi(): Promise<void> {
 
 // --- 平台挂载服务器 ---
 let platformUrl = '';
+let platformSrv: http.Server | null = null;
 
 function startPlatform(): Promise<void> {
   return new Promise((resolve) => {
@@ -76,6 +89,7 @@ function startPlatform(): Promise<void> {
       req.on('data', (c: Buffer) => chunks.push(c));
       req.on('end', () => {
         const raw = Buffer.concat(chunks).toString('utf8');
+        const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
         const hasBody = req.method === 'POST' || req.method === 'PATCH';
         const nextReq = new NextRequest(`http://127.0.0.1${req.url}`, {
           method: req.method ?? 'GET', headers: req.headers as Record<string, string>,
@@ -83,19 +97,27 @@ function startPlatform(): Promise<void> {
         });
         void (async () => {
           let r: Response;
-          if (req.url === '/api/integrations/github' && req.method === 'POST') r = await integrationRoute.POST(nextReq);
-          else if (req.url === '/api/integrations/github/webhook' && req.method === 'POST') r = await webhookRoute.POST(nextReq);
-          else if (req.url === '/api/gates' && req.method === 'POST') r = await gatesRoute.POST(nextReq);
-          else if (req.url?.includes('/callback-token') && req.method === 'POST') r = await tokenRoute.POST(nextReq, { params: Promise.resolve({ gateId: req.url.split('/')[4] ?? '' }) });
-          else if (req.url?.includes('/results/') && req.method === 'GET') {
-            const runId = req.url.split('/results/')[1]?.split('?')[0] ?? '';
+          if (pathname === '/api/integrations/github' && req.method === 'POST') r = await integrationRoute.POST(nextReq);
+          else if (pathname === '/api/integrations/github/webhook' && req.method === 'POST') r = await webhookRoute.POST(nextReq);
+          else if (pathname.startsWith('/api/integrations/github/') && req.method === 'GET') {
+            r = await integrationDetailRoute.GET(nextReq, { params: Promise.resolve({ integrationId: pathname.split('/')[4] ?? '' }) });
+          }
+          else if (pathname === '/api/gates' && req.method === 'POST') r = await gatesRoute.POST(nextReq);
+          else if (pathname === '/api/pr-trigger-rules' && req.method === 'POST') r = await rulesRoute.POST(nextReq);
+          else if (pathname.startsWith('/api/gates/') && pathname.endsWith('/callback-token') && req.method === 'POST') {
+            r = await tokenRoute.POST(nextReq, { params: Promise.resolve({ gateId: pathname.split('/')[3] ?? '' }) });
+          }
+          else if (pathname.startsWith('/api/gates/results/') && req.method === 'GET') {
+            const runId = pathname.split('/')[4] ?? '';
             r = await resultsRoute.GET(new NextRequest(nextReq.url, { headers: nextReq.headers }), { params: Promise.resolve({ runId }) });
           } else { res.statusCode = 404; res.end('{"error":"not mounted"}'); return; }
           res.statusCode = r.status; res.setHeader('content-type', r.headers.get('content-type') ?? 'application/json'); res.end(await r.text());
         })().catch((e: unknown) => { res.statusCode = 500; res.end(JSON.stringify({ message: String(e) })); });
       });
     });
+    srv.keepAliveTimeout = 0;
     srv.listen(0, '127.0.0.1', () => { platformUrl = `http://127.0.0.1:${String((srv.address() as AddressInfo).port)}`; resolve(); });
+    platformSrv = srv;
   });
 }
 
@@ -123,13 +145,67 @@ async function main(): Promise<void> {
   await startPlatform();
   console.log(`  ✓ Mock GitHub API: :${String(ghApiPort)}`);
   console.log(`  ✓ 平台挂载服务器: ${platformUrl}`);
-  const runs = await getPool().query<{ id: string; status: string; dataset_id: string }>(
-    `SELECT r.id, r.status, dv.dataset_id FROM eval_runs r JOIN dataset_versions dv ON dv.id = r.dataset_version_id WHERE r.status = 'COMPLETED' LIMIT 1`
+  let runs = await getPool().query<{ id: string; status: string; dataset_id: string }>(
+    `SELECT r.id, r.status, dv.dataset_id
+       FROM eval_runs r
+       JOIN dataset_versions dv ON dv.id = r.dataset_version_id
+       JOIN target_versions tv ON tv.id = r.target_version_id
+       JOIN model_providers mp ON mp.id = tv.model_provider_id
+      WHERE r.status = 'COMPLETED' AND mp.is_active = true
+      ORDER BY r.created_at DESC
+      LIMIT 1`,
   );
-  if (runs.rows.length === 0) { console.log('  ✗ dev 库无 COMPLETED run——请先跑 e2e-demo'); process.exitCode = 1; return; }
+  if (runs.rows.length === 0) {
+    // 若库里暂无挂在活跃厂商上的 COMPLETED run，现建一组独立仿真数据（零真实外网）
+    const p = await getPool().query<{ id: string }>(
+      `INSERT INTO model_providers (name, kind, base_url, api_key_ciphertext, api_key_masked, is_active)
+       VALUES ($1, 'openai_compatible', 'http://127.0.0.1:18787', 'sim-noop', 'sim-••••noop', true) RETURNING id`,
+      [`sim-provider-${String(Date.now())}`],
+    );
+    const ds = await getPool().query<{ id: string }>(
+      `INSERT INTO datasets (name, owner_id) VALUES ($1, 'sim') RETURNING id`,
+      [`sim-dataset-${String(Date.now())}`],
+    );
+    const dv = await getPool().query<{ id: string }>(
+      `INSERT INTO dataset_versions (dataset_id, version_no, case_count, content_hash, source, created_by)
+       VALUES ($1, 1, 1, $2, 'import', 'sim') RETURNING id`,
+      [ds.rows[0]!.id, `sha256:sim-${String(Date.now())}`],
+    );
+    await getPool().query(
+      `INSERT INTO dataset_cases (dataset_version_id, case_key, seq, input, metadata)
+       VALUES ($1, 'sim-case-1', 0, '{"query":"FIXTURE-HIT-0001"}'::jsonb, '{}'::jsonb)`,
+      [dv.rows[0]!.id],
+    );
+    const tg = await getPool().query<{ id: string }>(
+      `INSERT INTO targets (name, kind, current_version_no, owner_id) VALUES ($1, 't1_prompt', 1, 'sim') RETURNING id`,
+      [`sim-target-${String(Date.now())}`],
+    );
+    const tv = await getPool().query<{ id: string }>(
+      `INSERT INTO target_versions (target_id, version_no, kind, model_provider_id, model_id, prompt_template, temperature, max_tokens, created_by)
+       VALUES ($1, 1, 't1_prompt', $2, 'fixture-echo-1', '{{input}}', 0, 64, 'sim') RETURNING id`,
+      [tg.rows[0]!.id, p.rows[0]!.id],
+    );
+    const rIns = await getPool().query<{ id: string }>(
+      `INSERT INTO eval_runs (name, dataset_version_id, target_version_id, concurrency, config_snapshot, reproducibility, runner_version, created_by, total_cases, status)
+       VALUES ('ci-sim-seed', $1, $2, 1, '{}'::jsonb, '{}'::jsonb, 'sim', 'sim', 1, 'PENDING') RETURNING id`,
+      [dv.rows[0]!.id, tv.rows[0]!.id],
+    );
+    const simRunId = rIns.rows[0]!.id;
+    await getPool().query(`UPDATE eval_runs SET status = 'RUNNING', started_at = now() WHERE id = $1`, [simRunId]);
+    await getPool().query(
+      `INSERT INTO run_evaluators (eval_run_id, evaluator_key, evaluator_version, kind, config, weight, pass_threshold, order_index)
+       VALUES ($1, 'regex', 1, 'rule', '{"key":"regex","pattern":"FIXTURE-HIT-","caseSensitive":false,"shouldMatch":true}'::jsonb, 1, NULL, 0)`,
+      [simRunId],
+    );
+    await getPool().query(
+      `UPDATE eval_runs SET status = 'COMPLETED', finished_at = now(), succeeded_cases = 1, score_overall = 0.6, coverage = 1 WHERE id = $1`,
+      [simRunId],
+    );
+    runs = { ...runs, rows: [{ id: simRunId, status: 'COMPLETED', dataset_id: ds.rows[0]!.id }] };
+  }
   const runId = runs.rows[0]!.id;
   const datasetId = runs.rows[0]!.dataset_id;
-  console.log(`  ✓ dev 库 COMPLETED run: ${runId.slice(0, 8)}…`);
+  console.log(`  ✓ 库 COMPLETED run: ${runId.slice(0, 8)}…`);
 
   section('§1 · 造数：集成 + 门禁 + 触发规则 + delivery→run 链路');
   const keyPair = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -201,27 +277,41 @@ async function main(): Promise<void> {
      VALUES ('e2e-prior-old', $1, 'pull_request', true, 'TRIGGERED', $2::uuid, jsonb_build_object('repo_full_name',$3::text,'pr_number',1,'head_sha','old_sha','action','opened'))`,
     [integrationId, oldRunId, REPO],
   );
-  const syncPayload = { ...whPayload, action: 'synchronize', pull_request: { ...whPayload.pull_request, head: { sha: 'new_sha', ref: 'f' } } };
+  const syncPayload = { ...whPayload, action: 'synchronize', pull_request: { ...whPayload.pull_request, head: { sha: NEW_SHA, ref: 'f' } } };
   const sync = await postJson(`${platformUrl}/api/integrations/github/webhook`, syncPayload, { 'x-hub-signature-256': sign(WEBHOOK_SECRET, JSON.stringify(syncPayload)), 'x-github-event': 'pull_request', 'x-github-delivery': 'e2e-sync-1' });
   ok(sync.status === 200, `synchronize → ${String(sync.status)}`);
-  const cancelCheck = await getPool().query<{ cancel_requested: boolean }>('SELECT cancel_requested FROM eval_runs WHERE id = $1', [oldRunId]);
+  const cancelCheck = await getPool().query<{ cancel_requested: boolean; cancel_requested_at: string | null }>(
+    'SELECT cancel_requested, cancel_requested_at FROM eval_runs WHERE id = $1',
+    [oldRunId],
+  );
   ok(cancelCheck.rows[0] !== undefined && cancelCheck.rows[0]!.cancel_requested === true, 'cancel_requested = true（Q3）');
+  ok(cancelCheck.rows[0] !== undefined && cancelCheck.rows[0]!.cancel_requested_at !== null, 'cancel_requested_at 非空（双列同步）');
 
   section('§6 · 安全自查（API 响应零凭据明文）');
   const detail = await get(`${platformUrl}/api/integrations/github/${integrationId}`);
+  ok(detail.status === 200, `GET 集成详情 → ${String(detail.status)}`);
   ok(!detail.body.includes(pem.slice(0, 20)), '详情响应不含 PEM 明文');
   ok(!detail.body.includes(WEBHOOK_SECRET), '详情响应不含 webhook_secret 明文');
-  ok(JSON.parse(detail.body).hasPrivateKey === true, 'hasPrivateKey = true（布尔位在）');
+  ok((JSON.parse(detail.body) as { hasPrivateKey?: boolean }).hasPrivateKey === true, 'hasPrivateKey = true（布尔位在）');
 
   section('§7 · 结论');
   console.log(`  通过 ${String(passed)} / 失败 ${String(failed)}`);
   if (failed === 0) console.log('\n  [ci-sim-e2e] 全链路闭环验证通过。');
   else process.exitCode = 1;
 
+  platformSrv?.close();
   ghApi?.close();
   await closeDb();
-  await restoreSeed('postgres://eval:eval_local_dev_only@127.0.0.1:5433/eval_platform');
-  console.log('  [cleanup] Mock GitHub API 已关闭、测试库已还原。');
+  await restoreSeed(databaseUrl());
+  await closeDb();
+  console.log('  [cleanup] 服务器已关闭、数据库已还原。');
+  process.exitCode = failed === 0 ? 0 : 1;
 }
 
-main().catch((e: unknown) => { console.error('[ci-sim-e2e] 致命错误：', e); process.exitCode = 1; });
+main().catch(async (e: unknown) => {
+  console.error('[ci-sim-e2e] 致命错误：', e);
+  platformSrv?.close();
+  ghApi?.close();
+  await closeDb().catch(() => undefined);
+  process.exitCode = 1;
+});

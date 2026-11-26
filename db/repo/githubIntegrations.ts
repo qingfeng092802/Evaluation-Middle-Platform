@@ -382,7 +382,9 @@ export async function listPriorTriggeredRunIds(
 /** 只对 **RUNNING** 的 run 置取消请求位（PENDING/终态不动——PENDING 取消走既有合法边，终态冻结）。 */
 export async function setCancelRequestedIfRunning(runId: string): Promise<boolean> {
   const row = await queryOne<{ id: string }>(
-    `UPDATE eval_runs SET cancel_requested = true
+    `UPDATE eval_runs
+        SET cancel_requested = true,
+            cancel_requested_at = COALESCE(cancel_requested_at, now())
       WHERE id = $1 AND status = 'RUNNING'
       RETURNING id`,
     [runId],
