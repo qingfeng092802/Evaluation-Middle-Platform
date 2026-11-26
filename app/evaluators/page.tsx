@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import type { Metadata } from 'next';
 import { EvaluatorTemplateListResponse, EvaluatorTemplate } from '@eval-platform/contracts';
 import { apiPatch, apiPost } from '@/lib/ui/client';
 import { AppShellWithTheme } from '@/components/shell/app-shell';
@@ -17,8 +16,6 @@ import {
   EMPTY_JUDGE_FORM,
   type JudgeTemplateForm,
 } from '@/lib/ui/evaluators';
-
-export const metadata: Metadata = { title: '算子库' };
 
 /**
  * `PG-07` 算子库（M4 Batch 4，`US-016`）。

@@ -120,22 +120,40 @@ describe('PG-09 双 Tab · 真实浏览器', () => {
   it('基线确认 Tab：A 角色提示禁用语义 + 提名行按钮真实 disabled；切 B 后可操作', async (ctx) => {
     if (SKIP_REASON !== null) return ctx.skip();
 
-    // 预置提名（幂等：重复运行第二笔是 409，不炸）
-    const datasets = (await (await fetch(`${BASE}/api/datasets?limit=1`)).json()) as {
+    // 动态发现含 NOMINATED 行（或尚可提名终态 run）的评测集，避免被其它测试已确认的 run 抢占
+    const datasets = (await (await fetch(`${BASE}/api/datasets?limit=50`)).json()) as {
       items: Array<{ id: string }>;
     };
-    const datasetId = datasets.items[0]!.id;
-    const runs = (await (await fetch(`${BASE}/api/runs?datasetId=${datasetId}&limit=20`)).json()) as {
-      items?: Array<{ id: string; status: string }>;
-    };
-    const runPool = (runs.items ?? []).filter((r) => r.status === 'COMPLETED' || r.status === 'PARTIAL_FAILED');
-    if (runPool.length === 0) SKIP_REASON = 'dev 库该评测集没有终态 run，无法预置提名';
-    if (SKIP_REASON !== null) return ctx.skip();
-    await fetch(`${BASE}/api/baselines`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...testAuthHeaders('A') },
-      body: JSON.stringify({ datasetId, evalRunId: runPool[0]!.id, note: 'settings-tabs 浏览器档预置提名' }),
-    });
+    let datasetId: string | null = null;
+    for (const ds of datasets.items) {
+      const existingNom = (await (
+        await fetch(`${BASE}/api/baselines?datasetId=${ds.id}&status=NOMINATED`)
+      ).json()) as { items?: Array<{ id: string }> };
+      if ((existingNom.items ?? []).length > 0) {
+        datasetId = ds.id;
+        break;
+      }
+      const runs = (await (await fetch(`${BASE}/api/runs?datasetId=${ds.id}&limit=50`)).json()) as {
+        items?: Array<{ id: string; status: string }>;
+      };
+      const runPool = (runs.items ?? []).filter(
+        (r) => r.status === 'COMPLETED' || r.status === 'PARTIAL_FAILED',
+      );
+      for (const r of runPool) {
+        const nomRes = await fetch(`${BASE}/api/baselines`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...testAuthHeaders('A') },
+          body: JSON.stringify({ datasetId: ds.id, evalRunId: r.id, note: 'settings-tabs 浏览器档预置提名' }),
+        });
+        if (nomRes.status === 201) {
+          datasetId = ds.id;
+          break;
+        }
+      }
+      if (datasetId !== null) break;
+    }
+    if (datasetId === null) SKIP_REASON = 'dev 库没有可供提名的终态 run，无法预置提名';
+    if (SKIP_REASON !== null || datasetId === null) return ctx.skip();
 
     await setRoleAndReload('A');
     await openTab('基线确认');

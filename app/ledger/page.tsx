@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import type { Metadata } from 'next';
 import { BarChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
@@ -22,8 +21,6 @@ import {
 import { useApi } from '@/lib/ui/use-api';
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
-
-export const metadata: Metadata = { title: '成本台账' };
 
 /**
  * `PG-10` 成本台账大盘（M4 Batch 4，`US-019` 四维）。
