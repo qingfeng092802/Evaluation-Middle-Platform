@@ -365,22 +365,62 @@ export async function finalizeRun(runId: string, cancelled: boolean): Promise<st
   });
 }
 
-/** 中止标记（`US-014`）：只置 `cancel_requested_at`，不回写已完成的 Case。 */
+/** 中止标记（`US-014` / M5 Q3）：双列同步置位，不回写已完成的 Case。 */
 export async function requestCancel(runId: string): Promise<boolean> {
   const res = await query(
-    `UPDATE eval_runs SET cancel_requested_at = now()
-      WHERE id = $1 AND status IN ('PENDING','RUNNING') RETURNING id`,
+    `UPDATE eval_runs
+        SET cancel_requested_at = COALESCE(cancel_requested_at, now()),
+            cancel_requested = true
+      WHERE id = $1 AND status IN ('PENDING','RUNNING')
+      RETURNING id`,
     [runId],
   );
   return res.length > 0;
 }
 
 export async function isCancelRequested(runId: string): Promise<boolean> {
-  const row = await queryOne<{ cancel_requested_at: Date | null }>(
-    `SELECT cancel_requested_at FROM eval_runs WHERE id = $1`,
+  const row = await queryOne<{ cancelled: boolean }>(
+    `SELECT (cancel_requested OR cancel_requested_at IS NOT NULL) AS cancelled
+       FROM eval_runs WHERE id = $1`,
     [runId],
   );
-  return !!row?.cancel_requested_at;
+  return !!row?.cancelled;
+}
+
+/**
+ * 某 dataset 的最新版本 id + 最近一次 run 的 target_version_id 与 evaluator 配置——
+ * webhook 触发建 run 时复用这些上下文（Q6：同一数据集的规则全集不变）。
+ * 找不到 → null（该集还没有任何 run，无从复用模板）。
+ */
+export async function findLatestRunContext(
+  datasetId: string,
+): Promise<{
+  datasetVersionId: string;
+  targetVersionId: string;
+  evaluators: ReadonlyArray<{ readonly config: unknown; readonly weight: number }>;
+} | null> {
+  const version = await queryOne<{ id: string }>(
+    `SELECT id FROM dataset_versions WHERE dataset_id = $1 ORDER BY created_at DESC LIMIT 1`,
+    [datasetId],
+  );
+  if (!version) return null;
+  const lastRun = await queryOne<{ id: string; target_version_id: string }>(
+    `SELECT id, target_version_id FROM eval_runs
+      WHERE dataset_version_id = $1 AND status = 'COMPLETED'
+      ORDER BY created_at DESC LIMIT 1`,
+    [version.id],
+  );
+  if (!lastRun) return null;
+  const evals = await query<{ config: unknown; weight: number }>(
+    `SELECT config, weight FROM run_evaluators WHERE eval_run_id = $1 ORDER BY order_index`,
+    [lastRun.id],
+  );
+  if (evals.length === 0) return null;
+  return {
+    datasetVersionId: version.id,
+    targetVersionId: lastRun.target_version_id,
+    evaluators: evals.map((e) => ({ config: e.config, weight: e.weight })),
+  };
 }
 
 /**

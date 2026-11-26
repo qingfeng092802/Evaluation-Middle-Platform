@@ -31,7 +31,7 @@ const SRC_ROOT = join(here, '..');
 
 /** 与 `package.json` 的 `dev` 脚本、`SPEC-M1` §3.1 保持一致。 */
 export const DEFAULT_APP_PORT = 3000;
-export const DEFAULT_FIXTURE_PORT = 8787;
+export const DEFAULT_FIXTURE_PORT = 18787;
 
 /** 默认连接串：与 `docker-compose.yml` / `.env.example` 一致。 */
 const DEFAULT_DATABASE_URL = 'postgres://eval:eval_local_dev_only@127.0.0.1:5433/eval_platform';
@@ -355,6 +355,12 @@ const isMain =
   (process.argv[1].endsWith('scripts/dev-all.ts') || process.argv[1].endsWith('scripts\\dev-all.ts'));
 
 if (isMain) {
+  // Node 24 原生加载不入库的 .env（不覆盖外部显式注入的环境变量），保证 dev:all / worker / fixture 端口与密钥一致。
+  try {
+    process.loadEnvFile(join(SRC_ROOT, '.env'));
+  } catch {
+    // 无 .env 时沿用默认配置（如 CI runner）
+  }
   const shutdown = (signal: NodeJS.Signals): void => {
     log('dev:all', `收到 ${signal}，收全部子进程`);
     killAll(signal);

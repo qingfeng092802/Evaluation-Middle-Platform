@@ -274,3 +274,40 @@ export function deriveGateOverall(
   const blocked = evaluations.some((e) => e.action === 'BLOCK' && !e.passed);
   return blocked ? 'FAIL' : 'PASS';
 }
+
+// ---------------------------------------------------------------------------
+// OutboundDispatchLog（出站派发留痕，0021 `outbound_dispatch_logs`，只追加）
+// ---------------------------------------------------------------------------
+
+/** 单次派发结果。FAILED 必须带原因（数据库 `ck_outbound_dispatch_logs_error` 双向强制）。 */
+export const DispatchStatus = z.enum(['SUCCESS', 'FAILED']);
+export type DispatchStatus = z.infer<typeof DispatchStatus>;
+
+/**
+ * 出站留痕的通道口径。**与 `GateChannel`（规则级通知渠道配置，Q2 不动）刻意分离**：
+ * `github` 是 M5 回传的集成级通道（Commit Status / PR 评论），不出现在规则渠道配置里。
+ */
+export const DispatchChannelKind = z.enum(['feishu', 'wecom', 'webhook', 'github']);
+export type DispatchChannelKind = z.infer<typeof DispatchChannelKind>;
+
+/**
+ * 单次出站派发的留痕行（0021 `outbound_dispatch_logs`，只追加）。
+ *
+ * 渠道不可达是常态：留痕的意义是事后可回答「哪条规则、哪个渠道、为什么没送达」。
+ * `retryCount` 当前恒为 0（派发单次尝试，无自动重试引擎）；重试 / 补投递上线后
+ * 每次都以**新增一行**记录，历史行永不改写。
+ */
+export const OutboundDispatchLog = z.object({
+  id: Uuid,
+  gateId: Uuid,
+  evalRunId: Uuid,
+  channelKind: DispatchChannelKind,
+  channelUrl: z.string(),
+  /** 实际发出的载荷原样（feishu / wecom 为消息体，webhook / github 为出站请求体）。 */
+  payload: z.unknown(),
+  status: DispatchStatus,
+  errorMessage: z.string().nullable(),
+  retryCount: z.number().int().min(0),
+  dispatchedAt: IsoDateTime,
+});
+export type OutboundDispatchLog = z.infer<typeof OutboundDispatchLog>;

@@ -18,7 +18,7 @@
 export const FIXTURE_PROVIDER = {
   name: '本地离线自检（fixture）',
   kind: 'openai_compatible' as const,
-  baseUrl: 'http://127.0.0.1:8787',
+  baseUrl: process.env['FIXTURE_BASE_URL'] ?? 'http://127.0.0.1:18787',
   /** 假串：网关不校验 Authorization。 */
   apiKeyCiphertext: 'fixture-noop-not-a-real-key',
   apiKeyMasked: 'fixture-••••noop',
