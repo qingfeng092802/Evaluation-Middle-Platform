@@ -265,6 +265,29 @@ describe('runEventStream · 终态 ⇒ status 事件并结束', () => {
       expect(statusFrame.data.to).toBe('COMPLETED');
     }
   });
+
+  it('同轮唤醒同时出现新 case 与终态时，所有 case 必须先于终态 status 到达', async () => {
+    const { runId, caseId } = await seedRun('term-order');
+    const stream = runEventStream({ runId, heartbeatMs: 60_000 });
+
+    const snap = await stream.next();
+    expect(snap.value?.event).toBe('snapshot');
+
+    await new Promise((r) => setTimeout(r, 300));
+    await advance(runId, caseId, { status: 'COMPLETED', seq: 1 });
+
+    const tail = await take(stream, 10, 4000);
+    const biz = tail.filter((f) => f.event === 'case' || f.event === 'status');
+    expect(biz.map((f) => f.event)).toEqual(['case', 'status']);
+    if (biz[0]?.data.type === 'case') {
+      expect(biz[0].data.completedCount).toBe(1);
+    }
+    if (biz[1]?.data.type === 'status') {
+      expect(biz[1].data.to).toBe('COMPLETED');
+    }
+    const afterTerminal = await stream.next();
+    expect(afterTerminal.done).toBe(true);
+  });
 });
 
 describe('runEventStream · 断线续传（snapshot_only，不回放）', () => {

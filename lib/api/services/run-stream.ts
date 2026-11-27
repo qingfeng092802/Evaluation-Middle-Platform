@@ -175,9 +175,9 @@ export async function* runEventStream(opts: RunStreamOptions): AsyncGenerator<St
           return;
         }
 
-      // ---- 状态变更 ⇒ status 事件（终态是最后一个业务事件）----
-      if (fresh.status !== lastStatus) {
-        yield {
+      const nextStatusFrame = (): StreamFrame | null => {
+        if (fresh.status === lastStatus) return null;
+        const frame: StreamFrame = {
           id: encodeStreamEventId(opts.runId, seq),
           event: 'status',
           data: {
@@ -190,6 +190,14 @@ export async function* runEventStream(opts: RunStreamOptions): AsyncGenerator<St
         };
         seq += 1;
         lastStatus = fresh.status;
+        return frame;
+      };
+
+      const isTerminal = TERMINAL.includes(fresh.status);
+      // 非终态流转（如 PENDING ⇒ RUNNING）先发出；终态 status 必须留在所有尾部 case 之后
+      if (!isTerminal) {
+        const statusFrame = nextStatusFrame();
+        if (statusFrame) yield statusFrame;
       }
 
       // ---- 计数增长 ⇒ 逐个 case 事件（计数回查，不累加）----
@@ -220,7 +228,11 @@ export async function* runEventStream(opts: RunStreamOptions): AsyncGenerator<St
       }
       lastCounts = fresh.counts;
 
-      if (TERMINAL.includes(fresh.status)) return;
+      if (isTerminal) {
+        const statusFrame = nextStatusFrame();
+        if (statusFrame) yield statusFrame;
+        return;
+      }
 
       // ---- 心跳：不只是保活，也是丢通知后的自愈点 ----
       if (Date.now() - lastHeartbeatAt >= heartbeatMs) {

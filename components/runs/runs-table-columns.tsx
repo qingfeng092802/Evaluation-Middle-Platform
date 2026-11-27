@@ -35,7 +35,7 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
     id: 'name',
     header: '评测名称',
     cell: (r) => (
-      <div className="min-w-0 max-w-[20rem]">
+      <div className="min-w-0 max-w-64">
         <div className="truncate font-medium text-foreground" title={r.name}>
           {r.name}
         </div>
