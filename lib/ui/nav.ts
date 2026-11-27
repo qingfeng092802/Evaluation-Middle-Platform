@@ -77,7 +77,9 @@ export function resolveActiveNav(pathname: string | null): string | undefined {
   if (pathname.startsWith('/runs')) return '/runs';
   if (pathname.startsWith('/datasets')) return '/datasets';
   if (pathname.startsWith('/targets')) return '/targets';
+  if (pathname.startsWith('/evaluators')) return '/evaluators';
   // M2 · Batch 2：模型网关 Tab 上线，/settings 从占位变成真实页面。
   if (pathname.startsWith('/settings')) return '/settings';
+  if (pathname.startsWith('/ledger')) return '/ledger';
   return undefined;
 }

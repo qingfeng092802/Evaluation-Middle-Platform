@@ -62,7 +62,9 @@ describe('resolveActiveNav · 详情页高亮父项', () => {
     expect(resolveActiveNav(null)).toBeUndefined();
   });
 
-  it('/settings 高亮管理配置（M2 · PG-09 模型网关 Tab）', () => {
+  it('/settings 与 /evaluators /ledger 各自高亮对应导航项', () => {
     expect(resolveActiveNav('/settings')).toBe('/settings');
+    expect(resolveActiveNav('/evaluators')).toBe('/evaluators');
+    expect(resolveActiveNav('/ledger')).toBe('/ledger');
   });
 });

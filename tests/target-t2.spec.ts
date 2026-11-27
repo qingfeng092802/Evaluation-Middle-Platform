@@ -350,4 +350,61 @@ describe('T2 执行路径（本地 HTTP 捕获）', () => {
     expect(parse.status).toBe('PARSE_ERROR');
     expect(parse.score).toBeNull();
   });
+
+  it('T2 RAG 检索上下文 + history 映射 ⇒ retrievalReturned 与 recall_at_k 真算子打通', async () => {
+    const captured: Captured[] = [];
+    const url = await serve((c) => {
+      captured.push(c);
+      c.replyWith(200, {
+        answer: '支持 Docker Compose 启动。',
+        retrieval: {
+          contexts: [
+            { doc_id: 'doc-rag-1', content: '使用 docker compose up -d db 启动数据库', score: 0.94 },
+            { doc_id: 'doc-rag-2', content: '执行 npm run dev:all', score: 0.81 },
+          ],
+        },
+        usage: { tokens_in: 48, tokens_out: 22, cost_target: 0.0014 },
+      });
+    });
+
+    const outcome = await executeCase({
+      runId: '00000000-0000-4000-8000-0000000000r5',
+      case: {
+        ...baseCase,
+        input: { query: '如何启动数据库？', history: [{ role: 'user', content: '之前已克隆仓库' }] },
+        retrieval: { relevant: [{ doc_id: 'doc-rag-1', grade: 2 }] },
+      },
+      target: {
+        kind: 't2_http',
+        endpointUrl: url,
+        authHeaderValue: null,
+        requestMapping: { query: 'case.input', history: 'case.input.history' },
+        responseMapping: {
+          answer: 'answer',
+          retrieval: 'retrieval',
+          'usage.tokensIn': 'usage.tokens_in',
+          'usage.tokensOut': 'usage.tokens_out',
+          'usage.costTarget': 'usage.cost_target',
+        },
+      },
+      provider: null,
+      evaluators: [
+        { evaluatorKey: 'recall_at_k', kind: 'rule', config: { key: 'recall_at_k', k: 5, gradeThreshold: 1 }, weight: 1, passThreshold: 0.8 },
+      ],
+      priceSnapshot: [],
+      resolveJudgeChat: () => null,
+    });
+
+    expect(outcome.status).toBe('OK');
+    expect(captured[0]?.body).toEqual({
+      query: '如何启动数据库？',
+      history: [{ role: 'user', content: '之前已克隆仓库' }],
+    });
+    expect(outcome.tokensIn).toBe(48);
+    expect(outcome.tokensOut).toBe(22);
+    expect(outcome.costTarget).toBe(0.0014);
+    expect(outcome.score).toBe(1);
+    expect(outcome.passed).toBe(true);
+    expect(outcome.retrievalReturned).toMatchObject({ contexts: expect.any(Array) });
+  });
 });

@@ -32,6 +32,7 @@ import type {
   JudgeEvaluatorConfig,
   OperatorContext,
   OperatorScore,
+  RetrievedContext,
 } from '@eval-platform/contracts';
 import { composeCaseScore } from '@eval-platform/contracts';
 import type { CaseResultStatus } from '@eval-platform/contracts';
@@ -140,11 +141,41 @@ export interface ExecutedCase {
   readonly costJudge: number;
 }
 
+/** 从端点返回的 retrieval 对象里抽取检索算子所需的上下文数组。 */
+function extractRetrievedContexts(
+  retrievalReturned: Record<string, unknown> | null,
+): RetrievedContext[] | null {
+  if (retrievalReturned === null) return null;
+  const candidate =
+    retrievalReturned['contexts'] ??
+    retrievalReturned['items'] ??
+    retrievalReturned['documents'];
+  if (!Array.isArray(candidate)) return null;
+  const out: RetrievedContext[] = [];
+  for (const item of candidate) {
+    if (typeof item !== 'object' || item === null) continue;
+    const obj = item as Record<string, unknown>;
+    const docId = obj['doc_id'];
+    if (typeof docId !== 'string' || docId.length === 0) continue;
+    const content =
+      typeof obj['content'] === 'string'
+        ? obj['content']
+        : typeof obj['text'] === 'string'
+          ? obj['text']
+          : '';
+    const score =
+      typeof obj['score'] === 'number' && Number.isFinite(obj['score']) ? obj['score'] : null;
+    out.push({ ...obj, doc_id: docId, content, score });
+  }
+  return out;
+}
+
 /** 把 `DatasetCase` 转成算子上下文；`actualOutput` 在成功路径上才填。 */
 function buildContext(
   c: DatasetCase,
   actualOutput: string | null,
   outputRaw: Record<string, unknown> | null,
+  retrievedContexts: RetrievedContext[] | null = null,
 ): OperatorContext {
   return {
     caseKey: c.caseKey,
@@ -153,7 +184,7 @@ function buildContext(
     retrievalAnnotation: c.retrieval ?? null,
     actualOutput,
     outputRaw,
-    retrievedContexts: null,
+    retrievedContexts,
   };
 }
 
@@ -292,7 +323,12 @@ export async function executeCase(input: ExecuteCaseInput): Promise<ExecutedCase
   }
 
   const outputRaw = { content: target.content };
-  const ctx = buildContext(datasetCase, target.content, outputRaw);
+  const ctx = buildContext(
+    datasetCase,
+    target.content,
+    outputRaw,
+    extractRetrievedContexts(target.retrievalReturned),
+  );
   const costTarget = target.costTarget;
 
   // 按 order_index（= 数组顺序）串行跑算子
@@ -485,17 +521,23 @@ function numberOf(v: unknown): number | null {
 }
 
 /**
- * 平台变量解析。目前只有 `case.input`：`input.query` 为字符串时取之
- * （与导入侧 `{"query": …}` 形状对齐），否则整个 input 的 JSON 串。
+ * 平台变量解析：
+ *  - `case.input` / `{{input}}`：`input.query` 为字符串时取之，否则取整个 input 的 JSON 串；
+ *  - `case.raw`：透传完整 `case.input` 对象（含多轮 `history` / `context` 等）；
+ *  - `case.input.<path>`：按点路径取字段（缺省返回 `undefined`，不写入载荷）。
  */
-function resolveCaseVariable(name: string, c: DatasetCase): string {
-  if (name === 'case.input') {
+function resolveCaseVariable(name: string, c: DatasetCase): unknown {
+  if (name === 'case.raw') return c.input;
+  if (name === 'case.input' || name === '{{input}}') {
     if (typeof c.input === 'string') return c.input;
     const q = (c.input as Record<string, unknown> | undefined)?.['query'];
     if (typeof q === 'string') return q;
     return JSON.stringify(c.input);
   }
-  throw new Error(`未知的平台变量 "${name}"（目前只支持 case.input）`);
+  if (name.startsWith('case.input.')) {
+    return getPath(c.input, name.slice('case.input.'.length));
+  }
+  throw new Error(`未知的平台变量 "${name}"（支持 case.input / case.raw / case.input.<字段>）`);
 }
 
 /** T2：外部 HTTP 调用（US-021）。任何失败都落成 TargetOutcome，不抛业务异常。 */
@@ -515,7 +557,8 @@ async function callT2Endpoint(
   try {
     const payload: Record<string, unknown> = {};
     for (const [path, variable] of Object.entries(t.requestMapping)) {
-      setPath(payload, path, resolveCaseVariable(variable, datasetCase));
+      const resolved = resolveCaseVariable(variable, datasetCase);
+      if (resolved !== undefined) setPath(payload, path, resolved);
     }
     const headers: Record<string, string> = { 'content-type': 'application/json' };
     // 鉴权 Header 名固定 Authorization，值是配置时的完整值（如 `Bearer xxx`）；
@@ -562,16 +605,18 @@ async function callT2Endpoint(
     }
 
     const retrievalRaw = t.responseMapping['retrieval'] !== undefined ? getPath(json, t.responseMapping['retrieval']) : undefined;
+    const retrievalReturned = Array.isArray(retrievalRaw)
+      ? { contexts: retrievalRaw }
+      : retrievalRaw !== null && retrievalRaw !== undefined && typeof retrievalRaw === 'object'
+        ? (retrievalRaw as Record<string, unknown>)
+        : null;
     return {
       ok: true,
       status: 'OK',
       message: null,
       content: answer,
       outputRaw: { content: answer },
-      retrievalReturned:
-        retrievalRaw !== null && retrievalRaw !== undefined && typeof retrievalRaw === 'object'
-          ? (retrievalRaw as Record<string, unknown>)
-          : null,
+      retrievalReturned,
       // 端点不回 usage ⇒ 0（unknown 语义由台账 unknownCostCases 暴露，不估算）
       tokensIn: numberOf(getPath(json, t.responseMapping['usage.tokensIn'] ?? '')) ?? 0,
       tokensOut: numberOf(getPath(json, t.responseMapping['usage.tokensOut'] ?? '')) ?? 0,

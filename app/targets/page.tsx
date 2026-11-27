@@ -250,35 +250,94 @@ function TargetVersionHistory({
 // ---------------------------------------------------------------------------
 
 interface FormState {
+  kind: Target['kind'];
   name: string;
   modelProviderId: string;
   modelId: string;
   promptTemplate: string;
   temperature: string;
   maxTokens: string;
+  endpointUrl: string;
+  authHeader: string;
+  hasAuthHeader: boolean;
+  requestMappingJson: string;
+  responseMappingJson: string;
 }
 
+const DEFAULT_REQUEST_MAPPING = JSON.stringify(
+  { query: 'case.input', history: 'case.input.history' },
+  null,
+  2,
+);
+
+const DEFAULT_RESPONSE_MAPPING = JSON.stringify(
+  {
+    answer: 'answer',
+    retrieval: 'retrieval',
+    'usage.tokensIn': 'usage.tokens_in',
+    'usage.tokensOut': 'usage.tokens_out',
+    'usage.costTarget': 'usage.cost_target',
+  },
+  null,
+  2,
+);
+
 const INITIAL: FormState = {
+  kind: 't1_prompt',
   name: '',
   modelProviderId: '',
   modelId: '',
   promptTemplate: '请根据输入回答问题：{{input}}',
   temperature: '0.2',
   maxTokens: '512',
+  endpointUrl: 'http://127.0.0.1:18800/rag/query',
+  authHeader: '',
+  hasAuthHeader: false,
+  requestMappingJson: DEFAULT_REQUEST_MAPPING,
+  responseMappingJson: DEFAULT_RESPONSE_MAPPING,
 };
 
+function parseMappingJson(raw: string): Record<string, string> | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    const entries = Object.entries(parsed as Record<string, unknown>);
+    if (entries.length === 0) return null;
+    const out: Record<string, string> = {};
+    for (const [k, v] of entries) {
+      if (k.trim() === '' || typeof v !== 'string' || v.trim() === '') return null;
+      out[k] = v;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * 把已有目标回填进表单。
- *
- * T1 才回填配置字段；`currentVersion === null` 或 T2（P0 不可达）时只回填名称，
- * 让用户从空白开始填，而不是看到一个半空的表单被当成「已加载」。
+ * 把已有目标回填进表单：T1 与 T2 各自回填自己的最新配置；
+ * `currentVersion === null` 时只回填名称，保持空白字段由用户显式填写。
  */
 function formFromTarget(t: Target): FormState {
   const v = t.currentVersion;
-  if (v === null || v.config.kind !== 't1_prompt') {
-    return { ...INITIAL, name: t.name };
+  if (v === null) {
+    return { ...INITIAL, kind: t.kind, name: t.name };
+  }
+  if (v.config.kind === 't2_http') {
+    return {
+      ...INITIAL,
+      kind: 't2_http',
+      name: t.name,
+      endpointUrl: v.config.endpointUrl,
+      authHeader: '',
+      hasAuthHeader: v.config.hasAuthHeader,
+      requestMappingJson: JSON.stringify(v.config.requestMapping, null, 2),
+      responseMappingJson: JSON.stringify(v.config.responseMapping, null, 2),
+    };
   }
   return {
+    ...INITIAL,
+    kind: 't1_prompt',
     name: t.name,
     modelProviderId: v.config.modelProviderId,
     modelId: v.config.modelId,
@@ -316,14 +375,33 @@ function TargetForm({
   const effectiveProvider =
     form.modelProviderId !== '' ? form.modelProviderId : (providers[0]?.id ?? '');
   const t2Enabled = isT2Selectable(TARGET_T2_ENABLED);
+  const parsedReqMap = form.kind === 't2_http' ? parseMappingJson(form.requestMappingJson) : null;
+  const parsedResMap = form.kind === 't2_http' ? parseMappingJson(form.responseMappingJson) : null;
+  const endpointValid =
+    form.kind !== 't2_http' ||
+    (() => {
+      try {
+        const u = new URL(form.endpointUrl.trim());
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    })();
+
   const canSubmit =
     !busy &&
     form.name.trim() !== '' &&
-    form.modelId.trim() !== '' &&
-    form.promptTemplate.trim() !== '' &&
-    effectiveProvider !== '' &&
-    !Number.isNaN(Number(form.temperature)) &&
-    !Number.isNaN(Number(form.maxTokens));
+    (form.kind === 't1_prompt'
+      ? form.modelId.trim() !== '' &&
+        form.promptTemplate.trim() !== '' &&
+        effectiveProvider !== '' &&
+        !Number.isNaN(Number(form.temperature)) &&
+        !Number.isNaN(Number(form.maxTokens))
+      : t2Enabled &&
+        endpointValid &&
+        parsedReqMap !== null &&
+        parsedResMap !== null &&
+        typeof parsedResMap['answer'] === 'string');
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]): void {
     setForm((f) => ({ ...f, [key]: value }));
@@ -332,6 +410,16 @@ function TargetForm({
   }
 
   function buildConfig(): unknown {
+    if (form.kind === 't2_http') {
+      const trimmedAuth = form.authHeader.trim();
+      return {
+        kind: 't2_http',
+        endpointUrl: form.endpointUrl.trim(),
+        ...(trimmedAuth !== '' ? { authHeader: trimmedAuth } : {}),
+        requestMapping: parsedReqMap ?? {},
+        responseMapping: parsedResMap ?? {},
+      };
+    }
     return {
       kind: 't1_prompt',
       modelProviderId: effectiveProvider,
@@ -397,11 +485,11 @@ function TargetForm({
             </div>
             <div className="flex min-w-[180px] flex-col gap-1">
               <Label htmlFor="target-form-kind">类型</Label>
-              {/*
-                只有一个可选项（T1），因此不做 state：T2 仍是 disabled 的 `<option>`，
-                选不中就没有第二份表单要渲染。P1 打开 T2 时必须同时补 T2 字段区。
-              */}
-              <Select id="target-form-kind" defaultValue="t1_prompt">
+              <Select
+                id="target-form-kind"
+                value={form.kind}
+                onChange={(e) => set('kind', e.target.value as Target['kind'])}
+              >
                 <option value="t1_prompt">{targetKindLabel('t1_prompt')}</option>
                 <option value="t2_http" disabled={!t2Enabled}>
                   {targetKindLabel('t2_http')}
@@ -411,80 +499,153 @@ function TargetForm({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <div className="flex min-w-[220px] flex-1 flex-col gap-1">
-              <Label htmlFor="target-form-provider">模型网关</Label>
-              <Select
-                id="target-form-provider"
-                value={effectiveProvider}
-                onChange={(e) => set('modelProviderId', e.target.value)}
-              >
-                {providers.length === 0 ? <option value="">（还没有厂商）</option> : null}
-                {providers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}（{p.apiKeyMasked}）
-                  </option>
-                ))}
-              </Select>
-              {providersError !== null ? (
-                <p className="text-2xs text-eval-fail">厂商加载失败：{providersError}</p>
-              ) : null}
-            </div>
-            <div className="flex min-w-[220px] flex-1 flex-col gap-1">
-              <Label htmlFor="target-form-model">模型</Label>
-              <Input
-                id="target-form-model"
-                value={form.modelId}
-                required
-                onChange={(e) => set('modelId', e.target.value)}
-                placeholder="如：fixture-echo-1"
-                className="num-mono"
-              />
-            </div>
-          </div>
+          {form.kind === 't1_prompt' ? (
+            <>
+              <div className="flex flex-wrap gap-3">
+                <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+                  <Label htmlFor="target-form-provider">模型网关</Label>
+                  <Select
+                    id="target-form-provider"
+                    value={effectiveProvider}
+                    onChange={(e) => set('modelProviderId', e.target.value)}
+                  >
+                    {providers.length === 0 ? <option value="">（还没有厂商）</option> : null}
+                    {providers.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}（{p.apiKeyMasked}）
+                      </option>
+                    ))}
+                  </Select>
+                  {providersError !== null ? (
+                    <p className="text-2xs text-eval-fail">厂商加载失败：{providersError}</p>
+                  ) : null}
+                </div>
+                <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+                  <Label htmlFor="target-form-model">模型</Label>
+                  <Input
+                    id="target-form-model"
+                    value={form.modelId}
+                    required
+                    onChange={(e) => set('modelId', e.target.value)}
+                    placeholder="如：fixture-echo-1"
+                    className="num-mono"
+                  />
+                </div>
+              </div>
 
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="target-form-prompt">Prompt 模板</Label>
-            <Textarea
-              id="target-form-prompt"
-              value={form.promptTemplate}
-              required
-              onChange={(e) => set('promptTemplate', e.target.value)}
-              className="min-h-[96px] font-mono text-xs"
-            />
-            <p className="text-2xs text-muted-foreground">
-              变量写作 {'{{input}}'}；平台把它替换为该条 Case 的{' '}
-              <code className="rounded-sm bg-muted px-1 font-mono text-foreground">input</code>。
-            </p>
-          </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="target-form-prompt">Prompt 模板</Label>
+                <Textarea
+                  id="target-form-prompt"
+                  value={form.promptTemplate}
+                  required
+                  onChange={(e) => set('promptTemplate', e.target.value)}
+                  className="min-h-[96px] font-mono text-xs"
+                />
+                <p className="text-2xs text-muted-foreground">
+                  变量写作 {'{{input}}'}；平台把它替换为该条 Case 的{' '}
+                  <code className="rounded-sm bg-muted px-1 font-mono text-foreground">input</code>。
+                </p>
+              </div>
 
-          <div className="flex flex-wrap gap-3">
-            <div className="flex w-[160px] flex-col gap-1">
-              <Label htmlFor="target-form-temp">temperature</Label>
-              <Input
-                id="target-form-temp"
-                type="number"
-                min={0}
-                max={2}
-                step={0.1}
-                value={form.temperature}
-                onChange={(e) => set('temperature', e.target.value)}
-                className="num"
-              />
-            </div>
-            <div className="flex w-[160px] flex-col gap-1">
-              <Label htmlFor="target-form-max-tokens">max_tokens</Label>
-              <Input
-                id="target-form-max-tokens"
-                type="number"
-                min={1}
-                step={1}
-                value={form.maxTokens}
-                onChange={(e) => set('maxTokens', e.target.value)}
-                className="num"
-              />
-            </div>
-          </div>
+              <div className="flex flex-wrap gap-3">
+                <div className="flex w-[160px] flex-col gap-1">
+                  <Label htmlFor="target-form-temp">temperature</Label>
+                  <Input
+                    id="target-form-temp"
+                    type="number"
+                    min={0}
+                    max={2}
+                    step={0.1}
+                    value={form.temperature}
+                    onChange={(e) => set('temperature', e.target.value)}
+                    className="num"
+                  />
+                </div>
+                <div className="flex w-[160px] flex-col gap-1">
+                  <Label htmlFor="target-form-max-tokens">max_tokens</Label>
+                  <Input
+                    id="target-form-max-tokens"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={form.maxTokens}
+                    onChange={(e) => set('maxTokens', e.target.value)}
+                    className="num"
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-3">
+                <div className="flex min-w-[260px] flex-1 flex-col gap-1">
+                  <Label htmlFor="target-form-endpoint">端点 URL（POST）</Label>
+                  <Input
+                    id="target-form-endpoint"
+                    type="url"
+                    value={form.endpointUrl}
+                    required
+                    onChange={(e) => set('endpointUrl', e.target.value)}
+                    placeholder="http://127.0.0.1:18800/rag/query"
+                    className="num-mono"
+                  />
+                </div>
+                <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+                  <Label htmlFor="target-form-auth">Authorization Header（只写不读）</Label>
+                  <Input
+                    id="target-form-auth"
+                    type="password"
+                    autoComplete="off"
+                    value={form.authHeader}
+                    onChange={(e) => set('authHeader', e.target.value)}
+                    placeholder={
+                      editing !== null && form.hasAuthHeader
+                        ? '留空则保留原 Auth Header'
+                        : 'Bearer sk-…（无鉴权可留空）'
+                    }
+                    className="num-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="target-form-req-map">请求字段映射（JSON）</Label>
+                  <Textarea
+                    id="target-form-req-map"
+                    value={form.requestMappingJson}
+                    required
+                    onChange={(e) => set('requestMappingJson', e.target.value)}
+                    className="min-h-[112px] font-mono text-xs"
+                  />
+                  <p className="text-2xs text-muted-foreground">
+                    键值均为字符串，如{' '}
+                    <code className="rounded-sm bg-muted px-1 font-mono text-foreground">
+                      {'"query": "case.input"'}
+                    </code>
+                    。
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="target-form-res-map">响应字段映射（JSON，answer 必填）</Label>
+                  <Textarea
+                    id="target-form-res-map"
+                    value={form.responseMappingJson}
+                    required
+                    onChange={(e) => set('responseMappingJson', e.target.value)}
+                    className="min-h-[112px] font-mono text-xs"
+                  />
+                  <p className="text-2xs text-muted-foreground">
+                    支持{' '}
+                    <code className="rounded-sm bg-muted px-1 font-mono text-foreground">answer</code>、
+                    <code className="rounded-sm bg-muted px-1 font-mono text-foreground">retrieval</code>、
+                    <code className="rounded-sm bg-muted px-1 font-mono text-foreground">usage.*</code>。
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" disabled={!canSubmit}>
