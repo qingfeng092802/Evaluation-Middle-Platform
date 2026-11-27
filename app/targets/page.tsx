@@ -136,10 +136,15 @@ export default function TargetsPage(): React.ReactElement {
       }
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
-        <h1 className="text-base font-semibold text-foreground">待测目标</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-base font-semibold text-foreground">待测目标</h1>
+          <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+            PG-06
+          </span>
+        </div>
 
         {targets.error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail shadow-card">
             加载失败：{targets.error.message}
           </div>
         ) : null}
@@ -196,7 +201,7 @@ function TargetVersionHistory({
   const items = versions.data?.items ?? [];
 
   return (
-    <Card>
+    <Card className="telemetry-top-accent">
       <CardHeader className="flex-row items-center justify-between">
         <CardTitle>版本历史</CardTitle>
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
@@ -214,10 +219,12 @@ function TargetVersionHistory({
           <ul className="flex flex-col divide-y divide-border text-xs">
             {items.map((v) => (
               <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
-                <span className="num font-medium text-foreground">v{String(v.versionNo)}</span>
+                <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs font-medium text-foreground">
+                  v{String(v.versionNo)}
+                </span>
                 <span className="num-mono text-muted-foreground">{modelCellOf(v)}</span>
                 <span className="text-muted-foreground">{v.createdBy}</span>
-                <span className="num-mono text-muted-foreground">
+                <span className="num-mono text-subtle">
                   {formatTimestamp(v.createdAt)}
                 </span>
               </li>
@@ -361,7 +368,7 @@ function TargetForm({
   }
 
   return (
-    <Card id="target-form">
+    <Card id="target-form" className="telemetry-top-accent">
       <CardHeader>
         <CardTitle>{editing === null ? '新建待测目标' : `编辑「${editing.name}」`}</CardTitle>
       </CardHeader>
@@ -437,7 +444,8 @@ function TargetForm({
               className="min-h-[96px] font-mono text-xs"
             />
             <p className="text-2xs text-muted-foreground">
-              变量写作 {'{{input}}'}；平台把它替换为该条 Case 的 `input`。
+              变量写作 {'{{input}}'}；平台把它替换为该条 Case 的{' '}
+              <code className="rounded-sm bg-muted px-1 font-mono text-foreground">input</code>。
             </p>
           </div>
 
@@ -489,7 +497,7 @@ function TargetForm({
           {busy ? <p className="text-xs text-muted-foreground">提交中…</p> : null}
           {notice !== null ? <p className="text-xs text-eval-pass">{notice}</p> : null}
           {error !== null ? (
-            <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail">
+            <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail">
               {error}
             </div>
           ) : null}

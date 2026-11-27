@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Input, Label, Select } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { apiPatch, apiPost } from '@/lib/ui/client';
 import { useApi } from '@/lib/ui/use-api';
 import { formatTimestamp } from '@/lib/format';
@@ -88,50 +89,22 @@ export default function SettingsPage(): React.ReactElement {
       }
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
-        <h1 className="text-base font-semibold text-foreground">管理配置</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-base font-semibold text-foreground">管理配置</h1>
+          <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+            PG-09
+          </span>
+        </div>
 
-        {/* Tab 条：模型网关 / 推送渠道可切换；其余标注归属里程碑（不是死链）。 */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
-          <button
-            type="button"
-            onClick={() => setTab('providers')}
-            aria-current={tab === 'providers' ? 'page' : undefined}
-            className={cnTab(tab === 'providers')}
-          >
-            {tabOf('providers')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('channels')}
-            aria-current={tab === 'channels' ? 'page' : undefined}
-            className={cnTab(tab === 'channels')}
-          >
-            {tabOf('channels')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('gates')}
-            aria-current={tab === 'gates' ? 'page' : undefined}
-            className={cnTab(tab === 'gates')}
-          >
-            {tabOf('gates')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('baselines')}
-            aria-current={tab === 'baselines' ? 'page' : undefined}
-            className={cnTab(tab === 'baselines')}
-          >
-            {tabOf('baselines')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('github')}
-            aria-current={tab === 'github' ? 'page' : undefined}
-            className={cnTab(tab === 'github')}
-          >
-            {tabOf('github')}
-          </button>
+        <div className="overflow-x-auto pb-1">
+          <SegmentedControl<SettingsTab>
+            ariaLabel="管理配置分类"
+            value={tab}
+            onChange={setTab}
+            options={(['providers', 'channels', 'gates', 'baselines', 'github'] as const).map(
+              (t) => ({ value: t, label: tabOf(t) }),
+            )}
+          />
         </div>
 
         {tab === 'providers' ? (
@@ -166,13 +139,6 @@ export default function SettingsPage(): React.ReactElement {
       </div>
     </AppShellWithTheme>
   );
-}
-
-/** Tab 条按钮的激活样式（激活 = muted 底；未激活 = 纯文字）。 */
-function cnTab(active: boolean): string {
-  return active
-    ? 'rounded-md bg-muted px-3 py-1 text-sm font-medium text-foreground'
-    : 'rounded-md px-3 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground';
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +233,7 @@ function ProviderSection({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
             加载失败：{error}
           </div>
         ) : null}
@@ -456,7 +422,7 @@ function ProviderForm({
         </div>
 
         {error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail">
             {error}
           </div>
         ) : null}
@@ -564,12 +530,12 @@ function PriceSection({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-2xs text-muted-foreground">
-          成本**只**由本表单价 × token 计算，永不采信上游网关的成本统计。调价请新增一行，
+          成本<strong>只</strong>由本表单价 × token 计算，永不采信上游网关的成本统计。调价请新增一行，
           旧行不会被修改 —— 历史运行永远对得上当时的单价。
         </p>
 
         {prices.error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
             加载失败：{prices.error.message}
           </div>
         ) : null}
@@ -687,7 +653,7 @@ function PriceSection({
           </div>
 
           {error !== null ? (
-            <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail">
+            <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail">
               {error}
             </div>
           ) : null}

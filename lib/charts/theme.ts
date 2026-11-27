@@ -14,6 +14,11 @@ export interface ChartTheme {
   grid: string;
   axis: string;
   text: string;
+  mutedText?: string;
+  passMark?: string;
+  failMark?: string;
+  cardBg?: string;
+  border?: string;
 }
 
 const CHART_TOKEN_NAMES = {
@@ -22,6 +27,11 @@ const CHART_TOKEN_NAMES = {
   grid: '--chart-grid',
   axis: '--chart-axis',
   text: '--foreground',
+  mutedText: '--muted-foreground',
+  passMark: '--eval-pass-mark',
+  failMark: '--eval-fail-mark',
+  cardBg: '--card',
+  border: '--border',
 } as const;
 
 export function chartThemeFromTokens(getVar: (name: string) => string): ChartTheme {
@@ -31,10 +41,32 @@ export function chartThemeFromTokens(getVar: (name: string) => string): ChartThe
     grid: getVar(CHART_TOKEN_NAMES.grid),
     axis: getVar(CHART_TOKEN_NAMES.axis),
     text: getVar(CHART_TOKEN_NAMES.text),
+    mutedText: getVar(CHART_TOKEN_NAMES.mutedText),
+    passMark: getVar(CHART_TOKEN_NAMES.passMark),
+    failMark: getVar(CHART_TOKEN_NAMES.failMark),
+    cardBg: getVar(CHART_TOKEN_NAMES.cardBg),
+    border: getVar(CHART_TOKEN_NAMES.border),
   };
 }
 
 export function rootChartTheme(): ChartTheme {
-  const cs = getComputedStyle(document.documentElement);
-  return chartThemeFromTokens((name) => cs.getPropertyValue(name).trim());
+  if (typeof document === 'undefined') {
+    return chartThemeFromTokens(() => '');
+  }
+  const root = document.documentElement;
+  const rootCs = getComputedStyle(root);
+  const probe = document.createElement('span');
+  probe.hidden = true;
+  root.appendChild(probe);
+  const probeCs = getComputedStyle(probe);
+  try {
+    return chartThemeFromTokens((name) => {
+      probe.style.color = '';
+      probe.style.color = `hsl(var(${name}))`;
+      const resolved = probeCs.color.trim();
+      return resolved !== '' ? resolved : rootCs.getPropertyValue(name).trim();
+    });
+  } finally {
+    probe.remove();
+  }
 }

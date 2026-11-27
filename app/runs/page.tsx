@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { runsTableColumns } from '@/components/runs/runs-table-columns';
+import { RunTelemetryStrip } from '@/components/runs/run-telemetry-strip';
 import { useApi } from '@/lib/ui/use-api';
 import { ProviderBanner } from '@/components/shell/provider-banner';
 
@@ -90,12 +91,35 @@ export default function RunsPage(): React.ReactElement {
       }
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
-        <h1 className="text-base font-semibold text-foreground">评测运行</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h1 className="text-base font-semibold text-foreground">评测运行</h1>
+            <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+              PG-01
+            </span>
+          </div>
+          {selected.length > 0 ? (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="num">
+                已选 {selected.length} / 2 项{selected.length === 2 ? '，可点击右上角「对比所选」' : '（需选 2 项进行对比）'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelected([])}
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                清空选择
+              </button>
+            </div>
+          ) : null}
+        </div>
 
         <ProviderBanner />
 
+        <RunTelemetryStrip runs={runs.data?.items ?? []} loading={runs.loading} />
+
         {runs.error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
             加载失败：{runs.error.message}
           </div>
         ) : null}

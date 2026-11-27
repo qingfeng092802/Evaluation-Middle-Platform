@@ -20,27 +20,74 @@ import { NAV_SECTIONS, resolveActiveNav } from '@/lib/ui/nav';
 export function AppShell({
   breadcrumbs,
   actions,
+  mobileDrawerFooter,
   children,
 }: {
   breadcrumbs: readonly { label: string; href?: string }[];
   actions?: React.ReactNode;
+  mobileDrawerFooter?: React.ReactNode;
   children: React.ReactNode;
 }): React.ReactElement {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const activeHref = resolveActiveNav(pathname);
 
+  React.useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileNavOpen]);
+
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar
-        sections={NAV_SECTIONS}
-        {...(activeHref === undefined ? {} : { activeHref })}
-        collapsed={collapsed}
-        onToggleCollapsed={() => setCollapsed((v) => !v)}
-      />
+    <div className="flex h-screen overflow-hidden bg-background">
+      <div className="hidden h-full shrink-0 lg:flex">
+        <Sidebar
+          sections={NAV_SECTIONS}
+          {...(activeHref === undefined ? {} : { activeHref })}
+          collapsed={collapsed}
+          onToggleCollapsed={() => setCollapsed((v) => !v)}
+        />
+      </div>
+      {mobileNavOpen ? (
+        <div
+          className="fixed inset-0 z-40 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="主导航菜单"
+        >
+          <button
+            type="button"
+            aria-label="关闭导航"
+            className="fixed inset-0 bg-backdrop/75"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div className="relative z-10 flex h-full w-sidebar flex-col border-r border-border bg-card shadow-overlay">
+            <Sidebar
+              sections={NAV_SECTIONS}
+              {...(activeHref === undefined ? {} : { activeHref })}
+              collapsed={false}
+              onNavigate={() => setMobileNavOpen(false)}
+              className="min-h-0 flex-1 border-r-0"
+            />
+            {mobileDrawerFooter !== undefined ? (
+              <div className="shrink-0 border-t border-border p-3">{mobileDrawerFooter}</div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar breadcrumbs={breadcrumbs} actions={actions} />
-        <main className="min-h-0 flex-1 overflow-y-auto px-6 py-4">{children}</main>
+        <Topbar
+          breadcrumbs={breadcrumbs}
+          actions={actions}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+        />
+        <main className="min-h-0 flex-1 overflow-y-auto bg-telemetry-grid scroll-pt-sticky px-4 py-4 lg:px-6">
+          {children}
+        </main>
       </div>
     </div>
   );
@@ -66,10 +113,13 @@ export function AppShellWithTheme(props: {
       actions={
         <>
           {props.actions}
-          <AuthUnlock />
+          <div className="hidden shrink-0 items-center md:flex">
+            <AuthUnlock />
+          </div>
           <ThemeToggle />
         </>
       }
+      mobileDrawerFooter={<AuthUnlock />}
     >
       {props.children}
     </AppShell>

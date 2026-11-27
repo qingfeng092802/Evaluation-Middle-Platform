@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { ShieldCheck, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CompareBannerView } from '@/lib/ui/compare';
 
@@ -14,12 +15,17 @@ export function CompareBanner({ tone, text }: CompareBannerView): React.ReactEle
     <div
       role="status"
       className={cn(
-        'flex items-center gap-2 rounded-sm border px-3 py-2 text-xs',
+        'flex items-center gap-2 rounded-md border px-3 py-2 text-xs shadow-card',
         tone === 'pass'
-          ? 'border-transparent bg-eval-pass-bg text-eval-pass'
-          : 'border-transparent bg-eval-warn-bg text-eval-warn',
+          ? 'border-eval-pass-border bg-eval-pass-bg text-eval-pass'
+          : 'border-eval-warn-border bg-eval-warn-bg text-eval-warn',
       )}
     >
+      {tone === 'pass' ? (
+        <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+      ) : (
+        <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+      )}
       <span className="font-medium">{text}</span>
     </div>
   );

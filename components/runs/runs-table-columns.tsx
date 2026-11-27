@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { EvalRun } from '@eval-platform/contracts';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { ScoreBar } from '@/components/ui/score-bar';
 import { GateBadge } from '@/components/runs/gate-badge';
 import { formatTimestamp } from '@/lib/format';
 import { runCostLabel, runDurationLabel, runScoreLabel } from '@/lib/ui/runs';
@@ -41,12 +42,12 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
      * 两个 `title` 是 `DESIGN.md` §6.1「超长文本：单行 truncate + title 全文」的要求。
      */
     cell: (r) => (
-      <div className="min-w-0 max-w-[22rem]">
+      <div className="min-w-0 max-w-[17rem]">
         <div className="truncate font-medium text-foreground" title={r.name}>
           {r.name}
         </div>
         <div
-          className="truncate text-2xs text-muted-foreground"
+          className="truncate text-2xs text-subtle"
           title={`${r.datasetLabel} · ${r.targetLabel}`}
         >
           {r.datasetLabel} · {r.targetLabel}
@@ -65,7 +66,17 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
     id: 'score',
     header: '综合得分',
     numeric: true,
-    cell: (r) => runScoreLabel(r),
+    cell: (r) => {
+      const val = r.status === 'FAILED' ? null : r.metrics.scoreOverall;
+      const tone =
+        val === null ? 'primary' : val >= 0.8 ? 'pass' : val >= 0.6 ? 'warn' : 'fail';
+      return (
+        <div className="inline-flex items-center justify-end gap-2">
+          <ScoreBar value={val} tone={tone} />
+          <span className="num">{runScoreLabel(r)}</span>
+        </div>
+      );
+    },
     sortValue: (r) => r.metrics.scoreOverall,
   },
   {
@@ -95,7 +106,7 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
     id: 'createdAt',
     header: '发起时间',
     numeric: true,
-    cell: (r) => <span className="num-mono">{formatTimestamp(r.createdAt)}</span>,
+    cell: (r) => <span className="num-mono text-subtle">{formatTimestamp(r.createdAt)}</span>,
     sortValue: (r) => r.createdAt,
   },
   {

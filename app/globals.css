@@ -10,94 +10,108 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
-    --body-foreground: 215 25% 27%;
-    --foreground-subtle: 215 19% 35%;
+    color-scheme: light;
+    --background: 210 14% 97%;
+    --foreground: 220 20% 7%;
+    --body-foreground: 218 12% 25%;
+    --foreground-subtle: 218 10% 34%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
-    --primary: 221 83% 53%;
+    --card-foreground: 220 20% 7%;
+    --muted: 210 14% 94%;
+    --muted-foreground: 218 8% 41%;
+    --border: 214 14% 87%;
+    --input: 214 14% 80%;
+    --ring: 193 92% 30%;
+    --primary: 193 92% 30%;
     --primary-foreground: 0 0% 100%;
     --radius: 6px;
 
-    --eval-pass-fg: 159 94% 27%;
-    --eval-pass-bg: 152 81% 96%;
-    --eval-pass-mark: 160 84% 39%;
-    --eval-fail-fg: 0 75% 43%;
-    --eval-fail-bg: 0 86% 97%;
-    --eval-fail-mark: 0 72% 51%;
-    --eval-warn-fg: 26 90% 37%;
-    --eval-warn-bg: 48 100% 96%;
-    --eval-warn-mark: 32 95% 44%;
-    --eval-running-fg: 201 96% 32%;
-    --eval-running-bg: 204 94% 94%;
-    --eval-running-mark: 200 98% 40%;
+    --eval-pass-fg: 158 84% 25%;
+    --eval-pass-bg: 154 52% 95%;
+    --eval-pass-border: 156 46% 80%;
+    --eval-pass-mark: 160 84% 32%;
+    --eval-fail-fg: 356 74% 41%;
+    --eval-fail-bg: 356 70% 97%;
+    --eval-fail-border: 356 62% 85%;
+    --eval-fail-mark: 356 72% 48%;
+    --eval-warn-fg: 30 88% 33%;
+    --eval-warn-bg: 44 84% 95%;
+    --eval-warn-border: 40 68% 80%;
+    --eval-warn-mark: 34 92% 42%;
+    --eval-running-fg: 196 92% 30%;
+    --eval-running-bg: 198 72% 95%;
+    --eval-running-border: 196 60% 80%;
+    --eval-running-mark: 194 92% 36%;
 
-    --diff-del-fg: 343 80% 35%;
-    --diff-del-bg: 356 100% 95%;
-    --diff-add-fg: 143 60% 24%;
-    --diff-add-bg: 141 84% 93%;
+    --diff-del-fg: 348 78% 34%;
+    --diff-del-bg: 354 80% 96%;
+    --diff-add-fg: 150 66% 23%;
+    --diff-add-bg: 146 58% 94%;
 
-    --chart-1: 213 68% 50%;
-    --chart-2: 17 82% 56%;
-    --chart-3: 159 73% 40%;
-    --chart-4: 41 100% 46%;
-    --chart-5: 337 70% 70%;
-    --chart-baseline: 215 16% 47%;
-    --chart-grid: 214 32% 91%;
-    --chart-axis: 212 27% 84%;
+    --chart-1: 193 92% 34%;
+    --chart-2: 22 84% 50%;
+    --chart-3: 158 74% 36%;
+    --chart-4: 40 94% 42%;
+    --chart-5: 332 68% 52%;
+    --chart-baseline: 218 10% 46%;
+    --chart-grid: 214 14% 88%;
+    --chart-axis: 214 12% 76%;
 
-    --shadow-overlay: 0 8px 24px rgb(15 23 42 / 0.08);
+    --shadow-card: 0 1px 2px rgb(14 17 21 / 0.04);
+    --shadow-overlay: 0 8px 24px rgb(14 17 21 / 0.10);
+    --backdrop: 220 20% 7%;
   }
 
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
-    --body-foreground: 215 20% 65%;
-    --foreground-subtle: 215 17% 60%;
-    --card: 217 33% 17%;
-    --card-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --border: 215 25% 27%;
-    --input: 215 25% 27%;
-    --ring: 217 91% 60%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
+    color-scheme: dark;
+    --background: 222 18% 4%;
+    --foreground: 210 20% 96%;
+    --body-foreground: 216 12% 75%;
+    --foreground-subtle: 216 10% 62%;
+    --card: 220 15% 7%;
+    --card-foreground: 210 20% 96%;
+    --muted: 220 13% 11%;
+    --muted-foreground: 216 10% 60%;
+    --border: 218 12% 17%;
+    --input: 218 12% 23%;
+    --ring: 188 92% 48%;
+    --primary: 188 92% 48%;
+    --primary-foreground: 222 18% 4%;
 
-    --eval-pass-fg: 158 64% 52%;
-    --eval-pass-bg: 164 42% 16%;
-    --eval-pass-mark: 158 64% 52%;
-    --eval-fail-fg: 0 91% 71%;
-    --eval-fail-bg: 0 63% 15%;
-    --eval-fail-mark: 0 91% 71%;
-    --eval-warn-fg: 43 96% 56%;
-    --eval-warn-bg: 21 92% 14%;
-    --eval-warn-mark: 43 96% 56%;
-    --eval-running-fg: 198 93% 60%;
-    --eval-running-bg: 204 80% 16%;
-    --eval-running-mark: 198 93% 60%;
+    --eval-pass-fg: 156 76% 52%;
+    --eval-pass-bg: 160 44% 10%;
+    --eval-pass-border: 158 48% 22%;
+    --eval-pass-mark: 156 76% 52%;
+    --eval-fail-fg: 356 92% 70%;
+    --eval-fail-bg: 356 44% 11%;
+    --eval-fail-border: 356 48% 24%;
+    --eval-fail-mark: 356 92% 70%;
+    --eval-warn-fg: 40 96% 58%;
+    --eval-warn-bg: 34 46% 10%;
+    --eval-warn-border: 36 52% 23%;
+    --eval-warn-mark: 40 96% 58%;
+    --eval-running-fg: 188 92% 56%;
+    --eval-running-bg: 192 50% 11%;
+    --eval-running-border: 190 56% 24%;
+    --eval-running-mark: 188 92% 56%;
 
-    --diff-del-fg: 353 96% 82%;
-    --diff-del-bg: 343 88% 16%;
-    --diff-add-fg: 142 72% 73%;
-    --diff-add-bg: 145 80% 10%;
+    --diff-del-fg: 352 94% 80%;
+    --diff-del-bg: 350 46% 12%;
+    --diff-add-fg: 148 74% 72%;
+    --diff-add-bg: 152 44% 10%;
 
-    --chart-1: 213 77% 56%;
-    --chart-2: 17 70% 50%;
-    --chart-3: 159 73% 36%;
-    --chart-4: 40 100% 39%;
-    --chart-5: 338 61% 58%;
-    --chart-baseline: 215 20% 65%;
-    --chart-grid: 215 25% 27%;
-    --chart-axis: 215 25% 35%;
+    --chart-1: 188 92% 48%;
+    --chart-2: 22 86% 58%;
+    --chart-3: 156 76% 52%;
+    --chart-4: 40 96% 58%;
+    --chart-5: 336 74% 66%;
+    --chart-baseline: 216 10% 60%;
+    --chart-grid: 218 12% 16%;
+    --chart-axis: 218 12% 28%;
 
-    --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.40);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28);
+    --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.45);
+    --backdrop: 222 18% 4%;
   }
 
   * {
@@ -138,6 +152,32 @@
   /* 表格超长文本：单行截断（DESIGN §6.1）。 */
   .cell-truncate {
     @apply truncate;
+  }
+
+  /* 精密遥测实验室点阵底纹（纯 SVG Data URI，零 gradient 关键字，仅定义于 globals.css） */
+  .bg-telemetry-grid {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='1' cy='1' r='0.9' fill='rgba(14,17,21,0.08)'/%3E%3C/svg%3E");
+    background-size: 20px 20px;
+  }
+
+  .dark .bg-telemetry-grid {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='1' cy='1' r='0.9' fill='rgba(148,156,168,0.13)'/%3E%3C/svg%3E");
+    background-size: 20px 20px;
+  }
+
+  /* 仪器级卡片顶边信号线 */
+  .telemetry-top-accent {
+    @apply border-t-2 border-t-primary;
+  }
+
+  /* 黏性表头/工具栏容器焦点不遮挡（WCAG Focus Not Obscured） */
+  .scroll-pt-sticky {
+    scroll-padding-top: 4.5rem;
+  }
+
+  /* 长 sha256 / Key 防溢出换行 */
+  .wrap-anywhere {
+    overflow-wrap: anywhere;
   }
 }
 

@@ -64,10 +64,15 @@ export default function DatasetsPage(): React.ReactElement {
       }
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
-        <h1 className="text-base font-semibold text-foreground">评测集</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-base font-semibold text-foreground">评测集</h1>
+          <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+            PG-05
+          </span>
+        </div>
 
         {datasets.error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail shadow-card">
             加载失败：{datasets.error.message}
           </div>
         ) : null}
@@ -123,7 +128,7 @@ function VersionHistory({
   const [previewNo, setPreviewNo] = React.useState<number | null>(null);
 
   return (
-    <Card>
+    <Card className="telemetry-top-accent">
       <CardHeader className="flex-row items-center justify-between">
         <CardTitle>版本历史</CardTitle>
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
@@ -166,13 +171,18 @@ function VersionRow({
   return (
     <li className="flex flex-col gap-2 py-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <span className="num font-medium text-foreground">v{version.versionNo}</span>
+        <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-foreground">
+          v{version.versionNo}
+        </span>
         <span className="num text-muted-foreground">{version.caseCount} 条</span>
-        <span className="num-mono text-muted-foreground" title={version.contentHash}>
+        <span
+          className="num-mono rounded-sm border border-border bg-muted/60 px-1.5 py-0.5 text-2xs text-subtle wrap-anywhere"
+          title={version.contentHash}
+        >
           {truncateHash(version.contentHash)}
         </span>
         <span className="text-muted-foreground">{version.createdBy}</span>
-        <span className="num-mono text-muted-foreground">{formatTimestamp(version.createdAt)}</span>
+        <span className="num-mono text-subtle">{formatTimestamp(version.createdAt)}</span>
         <button
           type="button"
           className="ml-auto text-primary underline-offset-4 hover:underline"
@@ -202,7 +212,9 @@ function VersionPreview({
 
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
-      <p className="text-xs font-medium text-eval-warn">{versionFrozenNotice(versionNo)}</p>
+      <p className="rounded-sm border border-eval-warn-border bg-eval-warn-bg px-2.5 py-1.5 text-xs font-medium text-eval-warn">
+        {versionFrozenNotice(versionNo)}
+      </p>
       {detail.loading ? (
         <p className="text-xs text-muted-foreground">加载中…</p>
       ) : detail.error !== null ? (
@@ -327,7 +339,7 @@ function UploadPanel({
   }
 
   return (
-    <Card id="upload-panel">
+    <Card id="upload-panel" className="telemetry-top-accent">
       <CardHeader>
         <CardTitle>导入评测集</CardTitle>
       </CardHeader>
@@ -401,13 +413,13 @@ function UploadPanel({
         </div>
 
         {error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail">
             {error}
           </div>
         ) : null}
 
         {report === null ? null : (
-          <div className="flex flex-col gap-2 rounded-md border border-border px-3 py-2">
+          <div className="flex flex-col gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
             <p className="text-xs font-medium text-foreground">
               {importSummary(report.okCount, report.failedCount)}
             </p>

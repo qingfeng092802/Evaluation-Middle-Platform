@@ -196,7 +196,7 @@ function GateChannelsCard({ gate, onChanged }: { gate: RegressionGate; onChanged
       {tokenOnce.gateId === gate.id && tokenOnce.revealedToken !== null ? (
         <div className="flex flex-col gap-1 rounded-md border border-eval-warn-mark bg-eval-warn-bg p-3">
           <p className="text-xs font-medium text-foreground">
-            回调 Token 明文（**只显示这一次**——关闭后只能重新签发；平台只存 SHA-256 哈希）：
+            回调 Token 明文（<strong>只显示这一次</strong>——关闭后只能重新签发；平台只存 SHA-256 哈希）：
           </p>
           <code className="break-all text-xs text-foreground">{tokenOnce.revealedToken}</code>
           <div className="self-end">

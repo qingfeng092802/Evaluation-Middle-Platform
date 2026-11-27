@@ -55,25 +55,30 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        backdrop: 'hsl(var(--backdrop))',
         eval: {
           pass: {
             DEFAULT: 'hsl(var(--eval-pass-fg))',
             bg: 'hsl(var(--eval-pass-bg))',
+            border: 'hsl(var(--eval-pass-border))',
             mark: 'hsl(var(--eval-pass-mark))',
           },
           fail: {
             DEFAULT: 'hsl(var(--eval-fail-fg))',
             bg: 'hsl(var(--eval-fail-bg))',
+            border: 'hsl(var(--eval-fail-border))',
             mark: 'hsl(var(--eval-fail-mark))',
           },
           warn: {
             DEFAULT: 'hsl(var(--eval-warn-fg))',
             bg: 'hsl(var(--eval-warn-bg))',
+            border: 'hsl(var(--eval-warn-border))',
             mark: 'hsl(var(--eval-warn-mark))',
           },
           running: {
             DEFAULT: 'hsl(var(--eval-running-fg))',
             bg: 'hsl(var(--eval-running-bg))',
+            border: 'hsl(var(--eval-running-border))',
             mark: 'hsl(var(--eval-running-mark))',
           },
         },
@@ -97,7 +102,10 @@ export default {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
-      boxShadow: { overlay: 'var(--shadow-overlay)' },
+      boxShadow: {
+        card: 'var(--shadow-card)',
+        overlay: 'var(--shadow-overlay)',
+      },
       fontSize: {
         '2xs': ['11px', '16px'],
         xs: ['12px', '18px'],

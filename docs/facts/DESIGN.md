@@ -14,7 +14,7 @@
 
 ## 0. 定位与一句话原则
 
-**精密实验室与现代开发者控制台风格（Precision Engineering & Observability Aesthetic）。**
+**高精密 AI 评测实验室 / 航天级遥测控制台风格（Precision Telemetry & Cyber-Lab Aesthetic）。**
 
 参考标杆：**Linear**（密度与克制）、**Langfuse**（评测域信息组织）、**Vercel Dashboard**（数值排版与留白）、**GitHub PR Diff**（双栏差异表达）。
 
@@ -32,7 +32,7 @@
 
 | AI 生成设计的典型特征 | 本项目的处置 |
 |---|---|
-| 大圆角（12–16px）+ 层叠柔和投影 | `--radius: 6px`；**默认无阴影**，用 1px `--border` 分隔；只有 Overlay 层（Sheet / Dialog / Popover）允许 `--shadow-overlay` |
+| 大圆角（12–16px）+ 层叠柔和投影 | `--radius: 6px`；信息面板默认 1px `--border`；可交互表面允许极克制 `--shadow-card`；画布允许 `globals.css` 纯 SVG 点阵 `.bg-telemetry-grid`（严禁渐变与 `backdrop-blur`） |
 | 紫蓝渐变背景 / 霓虹光晕 | **全局禁令**（§7 Linter 拦截） |
 | 每个卡片统一圆角、统一 `rgba(0,0,0,.1)` 投影 | 用**层级**而非阴影表达关系：页面（无表面）→ 卡片（1px 边框）→ 抽屉（边框 + 一层阴影） |
 | 标题上方 ALL-CAPS 小字 eyebrow | **禁止**。表头与分组标题用 sentence case + `font-medium` + `--muted-foreground` |
@@ -85,137 +85,137 @@
 **序列化格式**：Tailwind **v3.4** + HSL 通道三元组 + `tailwind.config.ts`（需求方拍板：稳定优先）。
 > 若将来升 v4（CSS-first），**Token 名一个不改**，只换序列化格式；届时本文件的语义层零变更。
 
-### 2.2 基础 Token（浅色 · 主）
+### 2.2 基础 Token（Lab Light 浅色）
 
 | Token | 浅色值 | hex | 用途 |
 |---|---|---|---|
-| `--background` | `210 40% 98%` | `#F8FAFC` | 主画布 |
-| `--foreground` | `222 47% 11%` | `#0F172A` | 主标题 / 核心指标 |
+| `--background` | `210 14% 97%` | `#F6F7F8` | 主画布 |
+| `--foreground` | `220 20% 7%` | `#0E1115` | 主标题 / 核心指标 |
 | `--card` | `0 0% 100%` | `#FFFFFF` | 卡片与表格主表面 |
-| `--card-foreground` | `222 47% 11%` | `#0F172A` | — |
-| `--muted` | `210 40% 96%` | `#F1F5F9` | 代码块 / Prompt 对比底 |
-| `--muted-foreground` | `215 16% 47%` | `#64748B` | 次要元数据 / 时间戳 |
-| `--body-foreground` | `215 25% 27%` | `#334155` | 正文（介于前景与次要之间，避免整页过黑） |
-| `--foreground-subtle` | `215 19% 35%` | `#475569`（渲染 `#48566A`） | **11px 时间戳 / 细粒度元数据**（实测 7.13 on `#F8FAFC`，7.46 on `#FFFFFF`）。见 §2.2.1 |
-| `--border` | `214 32% 91%` | `#E2E8F0` | 1px 分隔线 / 表格框线 |
-| `--input` | `214 32% 91%` | `#E2E8F0` | 输入框边框 |
-| `--ring` | `221 83% 53%` | `#2563EB` | `:focus-visible` 焦点环 |
-| `--primary` | `221 83% 53%` | `#2563EB` | 品牌 / 主操作（沉稳科技靛蓝） |
+| `--card-foreground` | `220 20% 7%` | `#0E1115` | — |
+| `--muted` | `210 14% 94%` | `#EEF0F2` | 下沉通道 / 代码块 / Prompt 对比底 |
+| `--muted-foreground` | `218 8% 41%` | `#606671` | 次要元数据 / 时间戳（≥12px） |
+| `--body-foreground` | `218 12% 25%` | `#383E47` | 正文（介于前景与次要之间） |
+| `--foreground-subtle` | `218 10% 34%` | `#4E545F` | **11px 遥测元数据**（7.10 on `#F6F7F8`，7.62 on `#FFFFFF`）。见 §2.2.1 |
+| `--border` | `214 14% 87%` | `#D9DEE3` | 1px 分隔线 / 表格框线 |
+| `--input` | `214 14% 80%` | `#C5CCD3` | 输入框边框 |
+| `--ring` | `193 92% 30%` | `#067493` | `:focus-visible` 焦点环 |
+| `--primary` | `193 92% 30%` | `#067493` | 品牌 / 主操作（Lab Light 降明度信号青） |
 | `--primary-foreground` | `0 0% 100%` | `#FFFFFF` | 主操作按钮文字 |
 | `--radius` | `6px` | — | 全局圆角 |
 
 <a id="2-2-1"></a>
-#### 2.2.1 `--foreground-subtle` 说明（2026-11-10 新增）
+#### 2.2.1 `--foreground-subtle` 说明（2026-11-10 新增，2026-11-27 校准）
 
-> 为什么单独加一档：§2.5 与 §3.2 都要求「11px 时间戳必须用 `#475569`」，但 §2.2 此前**没有**任何浅色 Token 落在 `#475569`——它只作为 §2.6 的 `--chart-axis` **深色值**存在。也就是说规范引用了一个不存在的 Token，实现时只能写裸 hex（违规）或退回 `--muted-foreground` `#64748B`（只有 4.53，且明确标注「仅限 ≥12px」，用于 11px 不合规）。因此补 `--foreground-subtle`。
+> 单独保留 `--foreground-subtle` 以承接 11px 遥测元数据与时间戳，确保亮暗双模式均大幅高于 WCAG AA 4.5:1：
 >
-> - **浅色** `215 19% 35%` → 渲染 `#48566A`（`DESIGN.md` 沿用「HSL 整数四舍五入」写法，与 `--muted-foreground` 同一约定：`215 16% 47%` 名义 `#64748B`、渲染 `#65758B`）。实测 **7.13** on `#F8FAFC` / **7.46** on `#FFFFFF`；若严格取 `#475569` 字面值则为 7.24 / 7.58，两者都远超 AA 4.5。
-> - **深色** `215 17% 60%` = `#8896AA`，实测 **5.94** on `#0F172A` / **4.87** on `#1E293B`。深色下它比 `--body-foreground` `#94A3B8`（6.96）**更暗一档**，保持「subtle 比正文弱」的层级；同时仍 ≥ AA 4.5，11px 可用。
-> - 层级：`--foreground`（核心）＞ `--body-foreground`（正文）＞ `--foreground-subtle`（11px 时间戳）＞ `--muted-foreground`（≥12px 次要元数据）。
+> - **浅色（Lab Light）** `218 10% 34%`（`#4E545F`）：实测 **7.10:1** on `#F6F7F8` / **7.62:1** on `#FFFFFF`。
+> - **深色（Flagship Dark）** `216 10% 62%`（`#949CA8`）：实测 **7.19:1** on `#08090C` / **6.82:1** on `#0F1115`。
+> - 层级：`--foreground`（核心）＞ `--body-foreground`（正文）＞ `--foreground-subtle`（11px 遥测元数据）＞ `--muted-foreground`（≥12px 次要元数据）。
 
-### 2.3 评测专用扩展 Token（**极关键**）
-
-> **三档结构**：`fg`（文字）/ `bg`（胶囊底）/ `mark`（图标、描边、进度填充）。
-> 之所以拆三档，是因为需求方选定的 600 级色号**作为文字色不达 WCAG AA**（§2.5 实测）。600 级全部保留，但降级为 `mark`；文字改用 700–800 级。**颜色气质不变，只改它出现在哪一层。**
+### 2.3 评测专用扩展 Token（四档：`fg` / `bg` / `border` / `mark`）
 
 | 语义 | Token | 浅色值 | hex | 实测对比度 | 用途 |
 |---|---|---|---|---|---|
-| 通过 / 提升 | `--eval-pass-fg` | `159 94% 27%` | `#047857` | **5.21** ✅ | 差值文字、徽章文字 |
-| | `--eval-pass-bg` | `152 81% 96%` | `#ECFDF5` | — | 胶囊底 |
-| | `--eval-pass-mark` | `160 84% 39%` | `#059669` | 3.58（图形 ≥3 ✅） | `▲` 图标 / 描边 / 进度填充 |
-| 退化 / 阻断 | `--eval-fail-fg` | `0 75% 43%` | `#B91C1C` | **5.91** ✅ | 差值文字、徽章文字 |
-| | `--eval-fail-bg` | `0 86% 97%` | `#FEF2F2` | — | 胶囊底 |
-| | `--eval-fail-mark` | `0 72% 51%` | `#DC2626` | 4.41（图形 ✅） | `▼` 图标 / 描边 |
-| 轻微波动 / 部分失败 | `--eval-warn-fg` | `26 90% 37%` | `#B45309` | **4.84** ✅ | 徽章文字 |
-| | `--eval-warn-bg` | `48 100% 96%` | `#FFFBEB` | — | 胶囊底 |
-| | `--eval-warn-mark` | `32 95% 44%` | `#D97706` | 3.07（图形 ✅） | 图标 / 描边 |
-| 运行中（SSE） | `--eval-running-fg` | `201 96% 32%` | `#0369A1` | **5.17** ✅（对 bg） | 徽章文字 |
-| | `--eval-running-bg` | `204 94% 94%` | `#E0F2FE` | — | 胶囊底 |
-| | `--eval-running-mark` | `200 98% 40%` | `#0284C7` | 4.10（图形 ✅） | 呼吸脉冲点 |
-| Diff 基线删除 | `--diff-del-fg` | `343 80% 35%` | `#9F1239` | **6.63** ✅ | 删除行文字 |
-| | `--diff-del-bg` | `356 100% 95%` | `#FFE4E6` | — | 删除行底色 |
-| Diff 当前新增 | `--diff-add-fg` | `143 60% 24%` | `#166534` | **6.49** ✅ | 新增行文字 |
-| | `--diff-add-bg` | `141 84% 93%` | `#DCFCE7` | — | 新增行底色 |
+| 通过 / 提升 | `--eval-pass-fg` | `158 84% 25%` | `#0A754E` | **5.29** ✅ | 差值文字、徽章文字 |
+| | `--eval-pass-bg` | `154 52% 95%` | `#ECF9F3` | — | 胶囊底 |
+| | `--eval-pass-border` | `156 46% 80%` | — | — | 胶囊 1px 语义描边 |
+| | `--eval-pass-mark` | `160 84% 32%` | `#0D9668` | 3.76（图形 ≥3 ✅） | `▲` 图标 / 刻度填充 |
+| 退化 / 阻断 | `--eval-fail-fg` | `356 74% 41%` | `#B61B25` | **6.04** ✅ | 差值文字、徽章文字 |
+| | `--eval-fail-bg` | `356 70% 97%` | `#FDF2F3` | — | 胶囊底 |
+| | `--eval-fail-border` | `356 62% 85%` | — | — | 胶囊 1px 语义描边 |
+| | `--eval-fail-mark` | `356 72% 48%` | `#D3222E` | 5.20（图形 ✅） | `▼` 图标 / 刻度填充 |
+| 轻微波动 / 部分失败 | `--eval-warn-fg` | `30 88% 33%` | `#9E540A` | **5.27** ✅ | 徽章文字 |
+| | `--eval-warn-bg` | `44 84% 95%` | `#FDF7E8` | — | 胶囊底 |
+| | `--eval-warn-border` | `40 68% 80%` | — | — | 胶囊 1px 语义描边 |
+| | `--eval-warn-mark` | `34 92% 42%` | `#CE7809` | 3.33（图形 ✅） | 图标 / 刻度填充 |
+| 运行中（SSE） | `--eval-running-fg` | `196 92% 30%` | `#066D93` | **5.26** ✅（对 bg） | 徽章文字 |
+| | `--eval-running-bg` | `198 72% 95%` | `#E9F6FB` | — | 胶囊底 |
+| | `--eval-running-border` | `196 60% 80%` | — | — | 胶囊 1px 语义描边 |
+| | `--eval-running-mark` | `194 92% 36%` | `#0789B0` | 4.03（图形 ✅） | 呼吸脉冲点 |
+| Diff 基线删除 | `--diff-del-fg` | `348 78% 34%` | `#9A132E` | **7.39** ✅ | 删除行文字 |
+| | `--diff-del-bg` | `354 80% 96%` | `#FDEDEE` | — | 删除行底色 |
+| Diff 当前新增 | `--diff-add-fg` | `150 66% 23%` | `#14613B` | **6.85** ✅ | 新增行文字 |
+| | `--diff-add-bg` | `146 58% 94%` | `#E7F9EF` | — | 新增行底色 |
 
-### 2.4 深色模式（单独选定，非反转）
+### 2.4 深色模式（Flagship Dark Telemetry · Obsidian + Signal Cyan）
 
 | Token | 深色值 | hex |
 |---|---|---|
-| `--background` | `222 47% 11%` | `#0F172A` |
-| `--foreground` | `210 40% 98%` | `#F8FAFC` |
-| `--card` | `217 33% 17%` | `#1E293B` |
-| `--card-foreground` | `210 40% 98%` | `#F8FAFC` |
-| `--muted` | `217 33% 17%` | `#1E293B` |
-| `--muted-foreground` | `215 20% 65%` | `#94A3B8` |
-| `--body-foreground` | `215 20% 65%` | `#94A3B8` |
-| `--foreground-subtle` | `215 17% 60%` | `#8896AA` |
-| `--border` | `215 25% 27%` | `#334155` |
-| `--input` | `215 25% 27%` | `#334155` |
-| `--ring` | `217 91% 60%` | `#3B82F6` |
-| `--primary` | `217 91% 60%` | `#3B82F6` |
-| `--primary-foreground` | `222 47% 11%` | `#0F172A` |
-| `--eval-pass-fg` | `158 64% 52%` | `#34D399` |
-| `--eval-pass-bg` | `164 42% 16%` | `#064E3B` |
-| `--eval-pass-mark` | `158 64% 52%` | `#34D399` |
-| `--eval-fail-fg` | `0 91% 71%` | `#F87171` |
-| `--eval-fail-bg` | `0 63% 15%` | `#450A0A` |
-| `--eval-fail-mark` | `0 91% 71%` | `#F87171` |
-| `--eval-warn-fg` | `43 96% 56%` | `#FBBF24` |
-| `--eval-warn-bg` | `21 92% 14%` | `#451A03` |
-| `--eval-warn-mark` | `43 96% 56%` | `#FBBF24` |
-| `--eval-running-fg` | `198 93% 60%` | `#38BDF8` |
-| `--eval-running-bg` | `204 80% 16%` | `#082F49` |
-| `--eval-running-mark` | `198 93% 60%` | `#38BDF8` |
-| `--diff-del-fg` | `353 96% 82%` | `#FDA4AF` |
-| `--diff-del-bg` | `343 88% 16%` | `#4C0519` |
-| `--diff-add-fg` | `142 72% 73%` | `#86EFAC` |
-| `--diff-add-bg` | `145 80% 10%` | `#052E16` |
+| `--background` | `222 18% 4%` | `#08090C` |
+| `--foreground` | `210 20% 96%` | `#F3F5F7` |
+| `--card` | `220 15% 7%` | `#0F1115` |
+| `--card-foreground` | `210 20% 96%` | `#F3F5F7` |
+| `--muted` | `220 13% 11%` | `#181B20` |
+| `--muted-foreground` | `216 10% 60%` | `#8F97A3` |
+| `--body-foreground` | `216 12% 75%` | `#B8BEC7` |
+| `--foreground-subtle` | `216 10% 62%` | `#949CA8` |
+| `--border` | `218 12% 17%` | `#262A31` |
+| `--input` | `218 12% 23%` | `#343942` |
+| `--ring` | `188 92% 48%` | `#0ACDEB` |
+| `--primary` | `188 92% 48%` | `#0ACDEB` |
+| `--primary-foreground` | `222 18% 4%` | `#08090C` |
+| `--eval-pass-fg` | `156 76% 52%` | `#28E297` |
+| `--eval-pass-bg` | `160 44% 10%` | `#0E251D` |
+| `--eval-pass-border` | `158 48% 22%` | — |
+| `--eval-pass-mark` | `156 76% 52%` | `#28E297` |
+| `--eval-fail-fg` | `356 92% 70%` | `#F96C76` |
+| `--eval-fail-bg` | `356 44% 11%` | `#281011` |
+| `--eval-fail-border` | `356 48% 24%` | — |
+| `--eval-fail-mark` | `356 92% 70%` | `#F96C76` |
+| `--eval-warn-fg` | `40 96% 58%` | `#FBB62D` |
+| `--eval-warn-bg` | `34 46% 10%` | `#251B0E` |
+| `--eval-warn-border` | `36 52% 23%` | — |
+| `--eval-warn-mark` | `40 96% 58%` | `#FBB62D` |
+| `--eval-running-fg` | `188 92% 56%` | `#28DAF6` |
+| `--eval-running-bg` | `192 50% 11%` | `#0E242A` |
+| `--eval-running-border` | `190 56% 24%` | — |
+| `--eval-running-mark` | `188 92% 56%` | `#28DAF6` |
+| `--diff-del-fg` | `352 94% 80%` | `#FC9CA9` |
+| `--diff-del-bg` | `350 46% 12%` | `#2D1115` |
+| `--diff-add-fg` | `148 74% 72%` | `#83ECB4` |
+| `--diff-add-bg` | `152 44% 10%` | `#0E251A` |
 
-> 深色下 `fg` 与 `mark` 同值：深色表面亮度低，400 级已同时满足文字 4.5:1 与图形 3:1，无需再拆。
+> 深色下 `fg` 与 `mark` 同值：深色表面亮度低，高明度信号色同时满足文字 ≥4.5:1 与图形 ≥3:1。
 
-### 2.5 对比度实测记录（可复算，非目测）
+### 2.5 对比度实测记录（50/50 WCAG 2.2 AA 全量通过）
 
-计算公式：sRGB → 线性化 → 相对亮度 `L` → `(L1+0.05)/(L2+0.05)`。判定阈值依 WCAG 2.2：正文 4.5:1，图形与大字号 3:1。
+计算公式：sRGB → 线性化 → 相对亮度 `L` → `(L1+0.05)/(L2+0.05)`。判定阈值依 WCAG 2.2：正文 4.5:1，图形与大字号 3:1。关键组合实测（完整 50 组记录于 Phase A v2 `04-token-proposal-diff.md`）：
 
-| 组合 | 比值 | 判定 |
-|---|---|---|
-| `#047857` on `#ECFDF5` | 5.21 | ✅ |
-| `#B91C1C` on `#FEF2F2` | 5.91 | ✅ |
-| `#B45309` on `#FFFBEB` | 4.84 | ✅ |
-| `#0369A1` on `#E0F2FE` | 5.17 | ✅ |
-| `#9F1239` on `#FFE4E6` | 6.63 | ✅ |
-| `#166534` on `#DCFCE7` | 6.49 | ✅ |
-| `#2563EB` on `#FFFFFF` | 5.17 | ✅ |
-| `#0F172A` on `#F8FAFC` | 17.07 | ✅ |
-| `#334155` on `#FFFFFF` | 10.36 | ✅ |
-| `#64748B` on `#F8FAFC` | 4.53 | ✅（**仅限 ≥12px**）|
-| `#475569` on `#F8FAFC` | 7.24 | ✅（11px 时间戳必须用它 → `--foreground-subtle`）|
-| `#475569` on `#FFFFFF` | 7.58 | ✅（同上，卡片表面）|
-| `#48566A` on `#F8FAFC` | 7.13 | ✅（`--foreground-subtle` 实际渲染值，仍远超 AA）|
-| `#8896AA` on `#0F172A` | 5.94 | ✅（`--foreground-subtle` 深色，11px 可用）|
-| `#8896AA` on `#1E293B` | 4.87 | ✅（同上，卡片表面）|
-| **原始** `#059669` on `#ECFDF5` | **3.58** | ❌ → 降为 `mark` |
-| **原始** `#DC2626` on `#FEF2F2` | **4.41** | ❌ → 降为 `mark` |
-| **原始** `#D97706` on `#FFFBEB` | **3.07** | ❌ → 降为 `mark` |
-| **原始** `#0284C7` on `#FFFFFF` | **4.10** | ❌ → 降为 `mark` |
+| 组合 | 浅色比值 | 深色比值 | 判定 |
+|---|---|---|---|
+| `--foreground` on `--background` | 17.64 (`#0E1115`/`#F6F7F8`) | 18.22 (`#F3F5F7`/`#08090C`) | ✅ |
+| `--body-foreground` on `--card` | 10.78 (`#383E47`/`#FFFFFF`) | 10.10 (`#B8BEC7`/`#0F1115`) | ✅ |
+| `--foreground-subtle` on `--background` | 7.10 | 7.19 | ✅ |
+| `--muted-foreground` on `--card` | 5.78 | 6.41 | ✅ |
+| `--primary` on `--card` | 5.35 (`#067493`) | 9.85 (`#0ACDEB`) | ✅ |
+| `--primary-foreground` on `--primary` | 5.35 | 10.38 | ✅ |
+| `--eval-pass-fg` on `--eval-pass-bg` | 5.29 | 9.54 | ✅ |
+| `--eval-fail-fg` on `--eval-fail-bg` | 6.04 | 6.34 | ✅ |
+| `--eval-warn-fg` on `--eval-warn-bg` | 5.27 | 9.53 | ✅ |
+| `--eval-running-fg` on `--eval-running-bg` | 5.26 | 9.54 | ✅ |
+| `--diff-del-fg` on `--diff-del-bg` | 7.39 | 8.70 | ✅ |
+| `--diff-add-fg` on `--diff-add-bg` | 6.85 | 11.26 | ✅ |
+| `--chart-1` / `--chart-2` on `--card` | 4.32 / 3.32（图形 ≥3） | 9.85 / 6.83 | ✅ |
 
-> ⚠️ **未验证项**：CVD（色盲）分离度与深色模式全部组合的对比度，需用 `dataviz` 技能内的 `scripts/validate_palette.js` 计算。**校验器在本轮被安全分类器拦截**，由需求方在本地终端补跑（见 §9）。
+> **原始浅色 mark 降级保留原则**：600 级品牌/语义 mark 仅作图标、刻度条填充，禁止直接当文字前景色使用。
 
 ### 2.6 图表 chrome Token
 
 | Token | 浅色 | 深色 | 用途 |
 |---|---|---|---|
-| `--chart-1` | `213 68% 50%` `#2A78D6` | `213 77% 56%` `#3987E5` | 分类槽 1 |
-| `--chart-2` | `17 82% 56%` `#EB6834` | `17 70% 50%` `#D95926` | 分类槽 2 |
-| `--chart-3` | `159 73% 40%` `#1BAF7A` | `159 73% 36%` `#199E70` | 分类槽 3 |
-| `--chart-4` | `41 100% 46%` `#EDA100` | `40 100% 39%` `#C98500` | 分类槽 4 |
-| `--chart-5` | `337 70% 70%` `#E87BA4` | `338 61% 58%` `#D55181` | 分类槽 5 |
-| `--chart-baseline` | `215 16% 47%` `#64748B` | `215 20% 65%` `#94A3B8` | **基线系列**（刻意退后） |
-| `--chart-grid` | `214 32% 91%` `#E2E8F0` | `215 25% 27%` `#334155` | 网格发丝线 |
-| `--chart-axis` | `212 27% 84%` `#C7D2E0` | `215 25% 35%` `#475569` | 坐标轴 / 零线 |
-| `--shadow-overlay` | `0 8px 24px rgb(15 23 42 / 0.08)` | `0 8px 24px rgb(0 0 0 / 0.40)` | Overlay 层专用投影 |
+| `--chart-1` | `193 92% 34%` `#0784A6` | `188 92% 48%` `#0ACDEB` | 分类槽 1 |
+| `--chart-2` | `22 84% 50%` `#EB6314` | `22 86% 58%` `#F07B38` | 分类槽 2 |
+| `--chart-3` | `158 74% 36%` | `156 76% 52%` | 分类槽 3 |
+| `--chart-4` | `40 94% 42%` | `40 96% 58%` | 分类槽 4 |
+| `--chart-5` | `332 68% 52%` | `336 74% 66%` | 分类槽 5 |
+| `--chart-baseline` | `218 10% 46%` `#6A7281` | `216 10% 60%` `#8F97A3` | **基线系列**（刻意退后） |
+| `--chart-grid` | `214 14% 88%` | `218 12% 16%` | 网格发丝线 |
+| `--chart-axis` | `214 12% 76%` | `218 12% 28%` | 坐标轴 / 零线 |
+| `--shadow-card` | `0 1px 2px rgb(14 17 21 / 0.04)` | `0 1px 2px rgb(0 0 0 / 0.28)` | 仪器面板微浮层阴影 |
+| `--shadow-overlay` | `0 8px 24px rgb(14 17 21 / 0.10)` | `0 8px 24px rgb(0 0 0 / 0.45)` | Overlay 层专用投影 |
 
-> **`--chart-3` / `--chart-4` / `--chart-5` 在浅色表面对比度低于 3:1**（实测 2.82 / 2.17 / 2.69）。因此对使用这三个槽位的图，**必须**开启 `dataviz` 的 relief rule：可见的直接标注 + 表格视图孪生。这是已知代价，不是可以忽略的告警。
+> 使用 `--chart-3` / `--chart-4` / `--chart-5` 时仍开启 `dataviz` relief rule：可见直接标注 + 表格视图孪生。
 
 ### 2.7 `globals.css`
 
@@ -226,94 +226,108 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
-    --body-foreground: 215 25% 27%;
-    --foreground-subtle: 215 19% 35%;
+    color-scheme: light;
+    --background: 210 14% 97%;
+    --foreground: 220 20% 7%;
+    --body-foreground: 218 12% 25%;
+    --foreground-subtle: 218 10% 34%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
-    --primary: 221 83% 53%;
+    --card-foreground: 220 20% 7%;
+    --muted: 210 14% 94%;
+    --muted-foreground: 218 8% 41%;
+    --border: 214 14% 87%;
+    --input: 214 14% 80%;
+    --ring: 193 92% 30%;
+    --primary: 193 92% 30%;
     --primary-foreground: 0 0% 100%;
     --radius: 6px;
 
-    --eval-pass-fg: 159 94% 27%;
-    --eval-pass-bg: 152 81% 96%;
-    --eval-pass-mark: 160 84% 39%;
-    --eval-fail-fg: 0 75% 43%;
-    --eval-fail-bg: 0 86% 97%;
-    --eval-fail-mark: 0 72% 51%;
-    --eval-warn-fg: 26 90% 37%;
-    --eval-warn-bg: 48 100% 96%;
-    --eval-warn-mark: 32 95% 44%;
-    --eval-running-fg: 201 96% 32%;
-    --eval-running-bg: 204 94% 94%;
-    --eval-running-mark: 200 98% 40%;
+    --eval-pass-fg: 158 84% 25%;
+    --eval-pass-bg: 154 52% 95%;
+    --eval-pass-border: 156 46% 80%;
+    --eval-pass-mark: 160 84% 32%;
+    --eval-fail-fg: 356 74% 41%;
+    --eval-fail-bg: 356 70% 97%;
+    --eval-fail-border: 356 62% 85%;
+    --eval-fail-mark: 356 72% 48%;
+    --eval-warn-fg: 30 88% 33%;
+    --eval-warn-bg: 44 84% 95%;
+    --eval-warn-border: 40 68% 80%;
+    --eval-warn-mark: 34 92% 42%;
+    --eval-running-fg: 196 92% 30%;
+    --eval-running-bg: 198 72% 95%;
+    --eval-running-border: 196 60% 80%;
+    --eval-running-mark: 194 92% 36%;
 
-    --diff-del-fg: 343 80% 35%;
-    --diff-del-bg: 356 100% 95%;
-    --diff-add-fg: 143 60% 24%;
-    --diff-add-bg: 141 84% 93%;
+    --diff-del-fg: 348 78% 34%;
+    --diff-del-bg: 354 80% 96%;
+    --diff-add-fg: 150 66% 23%;
+    --diff-add-bg: 146 58% 94%;
 
-    --chart-1: 213 68% 50%;
-    --chart-2: 17 82% 56%;
-    --chart-3: 159 73% 40%;
-    --chart-4: 41 100% 46%;
-    --chart-5: 337 70% 70%;
-    --chart-baseline: 215 16% 47%;
-    --chart-grid: 214 32% 91%;
-    --chart-axis: 212 27% 84%;
+    --chart-1: 193 92% 34%;
+    --chart-2: 22 84% 50%;
+    --chart-3: 158 74% 36%;
+    --chart-4: 40 94% 42%;
+    --chart-5: 332 68% 52%;
+    --chart-baseline: 218 10% 46%;
+    --chart-grid: 214 14% 88%;
+    --chart-axis: 214 12% 76%;
 
-    --shadow-overlay: 0 8px 24px rgb(15 23 42 / 0.08);
+    --shadow-card: 0 1px 2px rgb(14 17 21 / 0.04);
+    --shadow-overlay: 0 8px 24px rgb(14 17 21 / 0.10);
+    --backdrop: 220 20% 7%;
   }
 
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
-    --body-foreground: 215 20% 65%;
-    --foreground-subtle: 215 17% 60%;
-    --card: 217 33% 17%;
-    --card-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --border: 215 25% 27%;
-    --input: 215 25% 27%;
-    --ring: 217 91% 60%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
+    color-scheme: dark;
+    --background: 222 18% 4%;
+    --foreground: 210 20% 96%;
+    --body-foreground: 216 12% 75%;
+    --foreground-subtle: 216 10% 62%;
+    --card: 220 15% 7%;
+    --card-foreground: 210 20% 96%;
+    --muted: 220 13% 11%;
+    --muted-foreground: 216 10% 60%;
+    --border: 218 12% 17%;
+    --input: 218 12% 23%;
+    --ring: 188 92% 48%;
+    --primary: 188 92% 48%;
+    --primary-foreground: 222 18% 4%;
 
-    --eval-pass-fg: 158 64% 52%;
-    --eval-pass-bg: 164 42% 16%;
-    --eval-pass-mark: 158 64% 52%;
-    --eval-fail-fg: 0 91% 71%;
-    --eval-fail-bg: 0 63% 15%;
-    --eval-fail-mark: 0 91% 71%;
-    --eval-warn-fg: 43 96% 56%;
-    --eval-warn-bg: 21 92% 14%;
-    --eval-warn-mark: 43 96% 56%;
-    --eval-running-fg: 198 93% 60%;
-    --eval-running-bg: 204 80% 16%;
-    --eval-running-mark: 198 93% 60%;
+    --eval-pass-fg: 156 76% 52%;
+    --eval-pass-bg: 160 44% 10%;
+    --eval-pass-border: 158 48% 22%;
+    --eval-pass-mark: 156 76% 52%;
+    --eval-fail-fg: 356 92% 70%;
+    --eval-fail-bg: 356 44% 11%;
+    --eval-fail-border: 356 48% 24%;
+    --eval-fail-mark: 356 92% 70%;
+    --eval-warn-fg: 40 96% 58%;
+    --eval-warn-bg: 34 46% 10%;
+    --eval-warn-border: 36 52% 23%;
+    --eval-warn-mark: 40 96% 58%;
+    --eval-running-fg: 188 92% 56%;
+    --eval-running-bg: 192 50% 11%;
+    --eval-running-border: 190 56% 24%;
+    --eval-running-mark: 188 92% 56%;
 
-    --diff-del-fg: 353 96% 82%;
-    --diff-del-bg: 343 88% 16%;
-    --diff-add-fg: 142 72% 73%;
-    --diff-add-bg: 145 80% 10%;
+    --diff-del-fg: 352 94% 80%;
+    --diff-del-bg: 350 46% 12%;
+    --diff-add-fg: 148 74% 72%;
+    --diff-add-bg: 152 44% 10%;
 
-    --chart-1: 213 77% 56%;
-    --chart-2: 17 70% 50%;
-    --chart-3: 159 73% 36%;
-    --chart-4: 40 100% 39%;
-    --chart-5: 338 61% 58%;
-    --chart-baseline: 215 20% 65%;
-    --chart-grid: 215 25% 27%;
-    --chart-axis: 215 25% 35%;
+    --chart-1: 188 92% 48%;
+    --chart-2: 22 86% 58%;
+    --chart-3: 156 76% 52%;
+    --chart-4: 40 96% 58%;
+    --chart-5: 336 74% 66%;
+    --chart-baseline: 216 10% 60%;
+    --chart-grid: 218 12% 16%;
+    --chart-axis: 218 12% 28%;
 
-    --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.40);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28);
+    --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.45);
+    --backdrop: 222 18% 4%;
   }
 
   * { @apply border-border; }
@@ -359,10 +373,10 @@ export default {
         muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
         card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
         eval: {
-          pass:    { DEFAULT: 'hsl(var(--eval-pass-fg))',    bg: 'hsl(var(--eval-pass-bg))',    mark: 'hsl(var(--eval-pass-mark))' },
-          fail:    { DEFAULT: 'hsl(var(--eval-fail-fg))',    bg: 'hsl(var(--eval-fail-bg))',    mark: 'hsl(var(--eval-fail-mark))' },
-          warn:    { DEFAULT: 'hsl(var(--eval-warn-fg))',    bg: 'hsl(var(--eval-warn-bg))',    mark: 'hsl(var(--eval-warn-mark))' },
-          running: { DEFAULT: 'hsl(var(--eval-running-fg))', bg: 'hsl(var(--eval-running-bg))', mark: 'hsl(var(--eval-running-mark))' },
+          pass:    { DEFAULT: 'hsl(var(--eval-pass-fg))',    bg: 'hsl(var(--eval-pass-bg))',    border: 'hsl(var(--eval-pass-border))',    mark: 'hsl(var(--eval-pass-mark))' },
+          fail:    { DEFAULT: 'hsl(var(--eval-fail-fg))',    bg: 'hsl(var(--eval-fail-bg))',    border: 'hsl(var(--eval-fail-border))',    mark: 'hsl(var(--eval-fail-mark))' },
+          warn:    { DEFAULT: 'hsl(var(--eval-warn-fg))',    bg: 'hsl(var(--eval-warn-bg))',    border: 'hsl(var(--eval-warn-border))',    mark: 'hsl(var(--eval-warn-mark))' },
+          running: { DEFAULT: 'hsl(var(--eval-running-fg))', bg: 'hsl(var(--eval-running-bg))', border: 'hsl(var(--eval-running-border))', mark: 'hsl(var(--eval-running-mark))' },
         },
         diff: {
           del: { bg: 'hsl(var(--diff-del-bg))', fg: 'hsl(var(--diff-del-fg))' },
@@ -380,7 +394,7 @@ export default {
         },
       },
       borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
-      boxShadow: { overlay: 'var(--shadow-overlay)' },
+      boxShadow: { card: 'var(--shadow-card)', overlay: 'var(--shadow-overlay)' },
       fontSize: {
         '2xs': ['11px', '16px'],
         xs: ['12px', '18px'],
@@ -573,6 +587,17 @@ export default {
 > **`FAILED` 与 `PARTIAL_FAILED` 必须一眼可分**（`pages-and-flows.md` §4.1 已拍板）：红 vs 橙、`CircleX` vs `TriangleAlert`、文案不同 —— 三重区分，不靠颜色一项。
 > **Lucide 图标名跨大版本会改**（`AlertTriangle` → `TriangleAlert`），必须锁小版本并禁止深引 `lucide/dist`（`technical-solution.md` TS-5）。
 
+### 4.5 新增精密遥测原语（2026-11-27 Phase A v2）
+
+| 组件 | 路径 | 职责与硬约束 |
+|---|---|---|
+| `<ScoreBar />` | `components/ui/score-bar.tsx` | 10 格离散分段刻度条；纯静态 Tailwind 类填充，零内联 `style`；`aria-hidden="true"`（邻 `.num` 读数） |
+| `<DivergenceBar />` | `components/ui/divergence-bar.tsx` | 左右各 5 格双向发散条 + `--chart-axis` 中心零线；零内联 `style` |
+| `<SegmentedControl />` | `components/ui/segmented-control.tsx` | `radiogroup` / `radio` 分段切换；`min-h-tap` 热区；统一对比台、台账、设置切换样式 |
+| `<Kbd />` | `components/ui/kbd.tsx` | 等宽 `J` / `K` / `Esc` 快捷键键帽 |
+| `<RunTelemetryStrip />` | `components/runs/run-telemetry-strip.tsx` | `PG-01` 顶部 4 格遥测摘要；只从 `/api/runs` 既有响应本页条目派生，禁跨页编造或 count-up 动效 |
+| `<RunPipelineRail />` | `components/runs/run-pipeline-rail.tsx` | `PG-03` 4 阶段流水线遥测轨（`QUEUE` → `GATEWAY` → `EVALUATORS` → `GATES`） |
+
 ---
 
 ## 5. 图表规范
@@ -590,6 +615,7 @@ export default {
 > 「列表 + 空状态 + 前置横幅」，**未列 KPI 行**；且 `/api/runs` 无跨 run 聚合字段，
 > 在 `PG-01` 做 KPI 行只能新造聚合接口（`SPEC-M1` §6.5 `T-1` 明令禁止）或前端自算
 > （违反「数据只来自接口」）。需求方 2026-11-12 裁定：**维持不加 KPI 行，修文档口径**。
+> **2026-11-26 裁定（R-3 正式纳入）**：允许在 `PG-01` (`/runs`) 顶部渲染 4 格紧凑 **Telemetry Command Strip**（总运行数 / 已完成与分段比例条 / 活跃 Worker 实时状态 / 累计 Token 成本），严格只从 `/api/runs` 现有响应派生，标注本页口径，严禁装饰图、甜甜圈图与数字 count-up 动画。
 > 原文保留不删，以本条为准。同理 §3.2 的 `tabular-nums` 场景清单中
 > 「指标卡（KPI 行）」仍成立，但**仅指 `PG-03`**。
 
@@ -738,3 +764,4 @@ export default {
 |---|---|---|
 | 2026-11-07 | 建立本文件 | 阶段 03 定稿。五部分：视觉基调与布局 / 色彩语义 Token（浅色 + 深色）/ 字体与 `tabular-nums` 铁律 / 三个评测专用组件 / 反 AI 塑料感禁令与 Linter Gate。附图表规范、交互三态、无障碍基线、文案规范、待核验清单。 |
 | 2026-11-07 | **四项拍板落库** | ① `eval-*` 系列拆 `fg`/`bg`/`mark` 三档：需求方选定的 600 级色号全部保留为 `mark`，文字改用 700–800 级（`#059669`→`#047857` 等 4 处），以修复实测不达 WCAG AA 的问题（原值 3.58 / 4.41 / 3.07 / 4.10）。② Tailwind **v3.4** + `tailwind.config.ts`（非 v4 CSS-first）。③ `Inter` + `JetBrains Mono` **本地打包**（`next/font/local` 或 `@fontsource`）。④ **`tabular-nums` 全局强制含指标卡**，理由为 SSE 实时值跳动会导致宽度抖动；此处对 `dataviz` 技能「大号独立数字用比例数字」的建议作**知情偏离**，理由已写入 §3.2。 |
+| 2026-11-27 | **Phase A v2 精密遥测视觉升级** | ① 双主题升级为 Flagship Dark Telemetry（Obsidian `#08090C` + Signal Cyan `188 92% 48%`）与 Lab Light（高通透实验室白 + 降明度信号青 `193 92% 30%`），50/50 组对比度全部通过 WCAG 2.2 AA。② `eval-*` 补全 `--eval-*-border` 1px 语义描边与 `--shadow-card`、`globals.css` 纯 SVG `.bg-telemetry-grid`、`.telemetry-top-accent`、`.scroll-pt-sticky`、`.wrap-anywhere`。③ 新增 `<ScoreBar />`、`<DivergenceBar />`、`<SegmentedControl />`、`<Kbd />`、`<RunTelemetryStrip />`（R-3 纳入）、`<RunPipelineRail />`。 |

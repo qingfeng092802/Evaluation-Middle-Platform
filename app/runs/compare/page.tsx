@@ -10,7 +10,10 @@ import { AppShellWithTheme } from '@/components/shell/app-shell';
 import { CaseDiffSheet } from '@/components/compare/case-diff-sheet';
 import { CompareBanner } from '@/components/compare/compare-banner';
 import { MetricDeltaBadge } from '@/components/ui/metric-delta-badge';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { DivergenceBar } from '@/components/ui/divergence-bar';
 import { OperatorRadar } from '@/components/charts/operator-radar';
+import { useChartTheme } from '@/components/charts/use-chart-theme';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
 import type { DataTableColumn } from '@/components/ui/data-table';
@@ -20,10 +23,10 @@ import {
   metricDeltaView,
   metricLabel,
   metricValueText,
+  operatorBarOption,
   operatorTableRows,
   radarOption,
 } from '@/lib/ui/compare';
-import { rootChartTheme } from '@/lib/charts/theme';
 import { formatDelta, formatScore } from '@/lib/format';
 import { runScoreLabel } from '@/lib/ui/runs';
 
@@ -141,8 +144,15 @@ function ComparePageBody({
   refreshing: boolean;
 }): React.ReactElement {
   const banner = compareBannerView(data.baselineConfirmed, data.banner);
-  const theme = React.useMemo(() => rootChartTheme(), []);
-  const radarOptionMemo = React.useMemo(() => radarOption(data.operators, theme), [data.operators, theme]);
+  const theme = useChartTheme();
+  const useBarFallback = data.operators.length < 3;
+  const chartOptionMemo = React.useMemo(
+    () =>
+      useBarFallback
+        ? operatorBarOption(data.operators, theme)
+        : radarOption(data.operators, theme),
+    [data.operators, theme, useBarFallback],
+  );
   const opRows = React.useMemo(() => operatorTableRows(data.operators), [data.operators]);
 
   const summary = [
@@ -159,25 +169,31 @@ function ComparePageBody({
   const sheetRow = sheetIdx === -1 ? null : (data.cases[sheetIdx] ?? null);
 
   return (
-    <div aria-busy={refreshing} className="flex flex-col gap-4">
+    <div aria-busy={refreshing} className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
       <CompareBanner tone={banner.tone} text={banner.text} />
 
-      {/* 两个 run 的身份行（名称 / 状态 / 综合得分），数据来自契约 EvalRun */}
-      <div className="grid grid-cols-2 gap-3">
-        <RunIdentityCard role="基线" run={data.baselineRun} />
-        <RunIdentityCard role="当前" run={data.currentRun} />
+      {/* 黏性双通道对照头（[BASE] 基线 vs [CAND] 当前） */}
+      <div className="sticky top-0 z-20 grid grid-cols-1 gap-3 rounded-md border border-border bg-card p-3 shadow-card md:grid-cols-2">
+        <RunIdentityCard channel="[BASE]" role="基线" run={data.baselineRun} />
+        <RunIdentityCard channel="[CAND]" role="当前" run={data.currentRun} accent />
       </div>
 
       {/* 对齐摘要（DiffSummary 契约：前端统计卡直接取数，不自行遍历） */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {summary.map((s) => (
-          <span key={s.label} className="num">
-            {s.label} <span className="font-medium text-foreground">{s.value}</span>
-          </span>
+          <div
+            key={s.label}
+            className="rounded-md border border-border bg-card px-3 py-2 shadow-card"
+          >
+            <div className="text-2xs text-subtle">{s.label}</div>
+            <div className="num-mono mt-0.5 text-base font-semibold text-foreground">
+              {s.value}
+            </div>
+          </div>
         ))}
       </div>
 
-      {/* 汇总对比表：指标 ｜ 基线 ｜ 当前 ｜ 变化（变化列走 MetricDeltaBadge，含 higherIsBetter 反转） */}
+      {/* 汇总对比表：指标 ｜ 基线 ｜ 当前 ｜ 变化 */}
       <section className="flex flex-col gap-2">
         <h2 className="text-xs font-medium text-muted-foreground">汇总对比</h2>
         <DataTable columns={metricColumns} rows={data.metrics} getRowId={(m) => m.metric} refreshing={refreshing} />
@@ -185,19 +201,30 @@ function ComparePageBody({
 
       {/* 算子对比：图表 / 表格切换（`DESIGN.md` §5.2 红线 3） */}
       <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-medium text-muted-foreground">算子对比</h2>
-          <div className="flex items-center gap-1" role="group" aria-label="算子对比视图切换">
-            <Button variant={operatorView === 'chart' ? 'default' : 'outline'} size="sm" onClick={() => setOperatorView('chart')}>
-              图表
-            </Button>
-            <Button variant={operatorView === 'table' ? 'default' : 'outline'} size="sm" onClick={() => setOperatorView('table')}>
-              表格
-            </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xs font-medium text-muted-foreground">算子对比</h2>
+            <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+              {useBarFallback ? '分组柱图（算子 < 3）' : '双系列雷达'}
+            </span>
           </div>
+          <SegmentedControl<'chart' | 'table'>
+            ariaLabel="算子对比视图切换"
+            value={operatorView}
+            onChange={setOperatorView}
+            options={[
+              { value: 'chart', label: '图表' },
+              { value: 'table', label: '表格' },
+            ]}
+          />
         </div>
         {operatorView === 'chart' ? (
-          <OperatorRadar option={radarOptionMemo} ariaLabel="算子得分雷达图：基线与当前两系列；数值见表格视图" />
+          <div className="rounded-md border border-border bg-card p-4 shadow-card">
+            <OperatorRadar
+              option={chartOptionMemo}
+              ariaLabel="算子得分对比图：基线与当前两系列；数值见表格视图"
+            />
+          </div>
         ) : (
           <OperatorTable rows={opRows} />
         )}
@@ -214,8 +241,7 @@ function ComparePageBody({
         />
       </section>
 
-      {/* PG-04 双栏 Diff 抽屉：J/K 循环推进；Esc 关闭（Radix）+ 焦点归还触发按钮
-          （onCloseAutoFocus 由 CompareContent 提供，从 ref 读最后打开的 key） */}
+      {/* PG-04 双栏 Diff 抽屉 */}
       <CaseDiffSheet
         open={sheetRow !== null}
         onOpenChange={(o) => {
@@ -238,14 +264,34 @@ function ComparePageBody({
   );
 }
 
-function RunIdentityCard({ role, run }: { role: string; run: EvalRun }): React.ReactElement {
+function RunIdentityCard({
+  channel,
+  role,
+  run,
+  accent = false,
+}: {
+  channel: string;
+  role: string;
+  run: EvalRun;
+  accent?: boolean;
+}): React.ReactElement {
   return (
-    <div className="rounded-sm border border-border bg-card px-3 py-2">
-      <div className="text-2xs text-muted-foreground">{role}</div>
-      <div className="truncate text-xs font-medium text-foreground" title={run.name}>
+    <div
+      className={[
+        'rounded-sm border border-border bg-muted/40 px-3 py-2',
+        accent ? 'border-l-2 border-l-primary' : 'border-l-2 border-l-chart-baseline',
+      ].join(' ')}
+    >
+      <div className="flex items-center gap-2 text-2xs text-subtle">
+        <span className="num-mono rounded-sm border border-border bg-card px-1 py-0.5 text-foreground">
+          {channel}
+        </span>
+        <span>{role}</span>
+      </div>
+      <div className="mt-1 truncate text-xs font-medium text-foreground" title={run.name}>
         {run.name}
       </div>
-      <div className="num text-2xs text-muted-foreground">综合得分 {runScoreLabel(run)}</div>
+      <div className="num-mono text-2xs text-muted-foreground">综合得分 {runScoreLabel(run)}</div>
     </div>
   );
 }
@@ -270,7 +316,20 @@ const metricColumns: readonly DataTableColumn<RunComparisonDiffResponse['metrics
   {
     id: 'delta',
     header: '变化',
-    cell: (m) => <MetricDeltaBadge view={metricDeltaView(m)} />,
+    cell: (m) => {
+      const baseScale = m.baseline !== null && m.baseline !== 0 ? Math.abs(m.baseline) * 0.5 : 0.5;
+      const maxAbs = Math.max(baseScale, Math.abs(m.delta ?? 0), 0.1);
+      return (
+        <div className="inline-flex items-center gap-2">
+          <DivergenceBar
+            delta={m.delta}
+            higherIsBetter={m.higherIsBetter}
+            maxAbs={maxAbs}
+          />
+          <MetricDeltaBadge view={metricDeltaView(m)} />
+        </div>
+      );
+    },
   },
 ];
 
@@ -309,7 +368,12 @@ function caseColumns(
     {
       id: 'delta',
       header: '变化',
-      cell: (c) => <span className="num">{c.delta === null ? '不可比' : formatDelta(c.delta)}</span>,
+      cell: (c) => (
+        <div className="inline-flex items-center gap-2">
+          <DivergenceBar delta={c.delta} maxAbs={0.5} />
+          <span className="num">{c.delta === null ? '不可比' : formatDelta(c.delta)}</span>
+        </div>
+      ),
     },
     {
       id: 'openDiff',

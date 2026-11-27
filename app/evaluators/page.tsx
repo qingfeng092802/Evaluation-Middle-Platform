@@ -1,11 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import { Plus } from 'lucide-react';
 import { EvaluatorTemplateListResponse, EvaluatorTemplate } from '@eval-platform/contracts';
 import { apiPatch, apiPost } from '@/lib/ui/client';
 import { AppShellWithTheme } from '@/components/shell/app-shell';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, Label, Select, Textarea } from '@/components/ui/input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { useApi } from '@/lib/ui/use-api';
 import {
@@ -102,7 +104,7 @@ export default function EvaluatorsPage(): React.ReactElement {
 
   const builtinColumns = React.useMemo<readonly DataTableColumn<EvaluatorTemplate>[]>(
     () => [
-      { id: 'key', header: '算子 key', cell: (t) => <code className="text-xs text-foreground">{t.key}</code>, sortValue: (t) => t.key },
+      { id: 'key', header: '算子 key', cell: (t) => <Badge variant="mono">{t.key}</Badge>, sortValue: (t) => t.key },
       { id: 'displayName', header: '名称', cell: (t) => <span className="font-medium text-foreground">{t.displayName}</span>, sortValue: (t) => t.displayName },
       { id: 'description', header: '说明', cell: (t) => <span className="truncate text-muted-foreground">{t.description ?? ''}</span>, sortValue: (t) => t.description ?? '' },
     ],
@@ -111,10 +113,10 @@ export default function EvaluatorsPage(): React.ReactElement {
 
   const customColumns = React.useMemo<readonly DataTableColumn<EvaluatorTemplate>[]>(
     () => [
-      { id: 'key', header: '模板 key', cell: (t) => <code className="text-xs text-foreground">{t.key}</code>, sortValue: (t) => t.key },
+      { id: 'key', header: '模板 key', cell: (t) => <Badge variant="mono">{t.key}</Badge>, sortValue: (t) => t.key },
       { id: 'displayName', header: '名称', cell: (t) => <span className="font-medium text-foreground">{t.displayName}</span>, sortValue: (t) => t.displayName },
-      { id: 'version', header: '版本', cell: (t) => `v${t.version}`, sortValue: (t) => t.version, align: 'end' },
-      { id: 'updatedAt', header: '更新时间', cell: (t) => new Date(t.updatedAt).toLocaleString(), sortValue: (t) => t.updatedAt },
+      { id: 'version', header: '版本', cell: (t) => <span className="num-mono">v{t.version}</span>, sortValue: (t) => t.version, align: 'end' },
+      { id: 'updatedAt', header: '更新时间', cell: (t) => <span className="num-mono text-subtle">{new Date(t.updatedAt).toLocaleString()}</span>, sortValue: (t) => t.updatedAt },
     ],
     [],
   );
@@ -124,12 +126,17 @@ export default function EvaluatorsPage(): React.ReactElement {
       breadcrumbs={[{ label: '算子' }, { label: '算子库' }]}
       actions={
         <Button size="sm" onClick={startCreate}>
-          + 新建裁判模板
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" /> 新建裁判模板
         </Button>
       }
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
-        <h1 className="text-base font-semibold text-foreground">算子库</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-base font-semibold text-foreground">算子库</h1>
+          <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+            PG-07
+          </span>
+        </div>
 
         <section aria-labelledby="builtin-heading" className="flex flex-col gap-2">
           <h2 id="builtin-heading" className="text-sm font-medium text-muted-foreground">
@@ -157,9 +164,11 @@ export default function EvaluatorsPage(): React.ReactElement {
               rowAriaLabel={(t) => `编辑模板 ${t.key}`}
             />
           ) : (
-            <p className="text-sm text-muted-foreground" role="status">
-              {list.loading ? '加载中…' : '还没有自定义裁判模板——点右上角「新建裁判模板」。'}
-            </p>
+            <div className="rounded-md border border-dashed border-border bg-card px-4 py-6 text-center shadow-card">
+              <p className="text-sm text-muted-foreground" role="status">
+                {list.loading ? '加载中…' : '还没有自定义裁判模板——点右上角「新建裁判模板」。'}
+              </p>
+            </div>
           )}
         </section>
 
@@ -221,46 +230,49 @@ function JudgeForm({
 }): React.ReactElement {
   const set = (patch: Partial<JudgeTemplateForm>): void => setForm({ ...form, ...patch });
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-md border border-border bg-card p-4">
+    <form
+      onSubmit={onSubmit}
+      className="telemetry-top-accent flex flex-col gap-3 rounded-md border border-border bg-card p-4 shadow-card"
+    >
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
-          <label htmlFor="judge-key" className="text-xs text-muted-foreground">模板 key（judge.&lt;slug&gt;）</label>
+          <Label htmlFor="judge-key">模板 key（judge.&lt;slug&gt;）</Label>
           <Input
             id="judge-key"
             value={form.key}
             onChange={(e) => set({ key: e.target.value })}
             disabled={keyLocked}
             required
+            className="num-mono"
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="judge-name" className="text-xs text-muted-foreground">名称</label>
+          <Label htmlFor="judge-name">名称</Label>
           <Input id="judge-name" value={form.displayName} onChange={(e) => set({ displayName: e.target.value })} required />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="judge-provider" className="text-xs text-muted-foreground">裁判厂商 ID</label>
-          <Input id="judge-provider" value={form.modelProviderId} onChange={(e) => set({ modelProviderId: e.target.value })} required />
+          <Label htmlFor="judge-provider">裁判厂商 ID</Label>
+          <Input id="judge-provider" value={form.modelProviderId} onChange={(e) => set({ modelProviderId: e.target.value })} required className="num-mono" />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="judge-model" className="text-xs text-muted-foreground">裁判模型</label>
-          <Input id="judge-model" value={form.modelId} onChange={(e) => set({ modelId: e.target.value })} required />
+          <Label htmlFor="judge-model">裁判模型</Label>
+          <Input id="judge-model" value={form.modelId} onChange={(e) => set({ modelId: e.target.value })} required className="num-mono" />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="judge-scale" className="text-xs text-muted-foreground">分值上界</label>
-          <select
+          <Label htmlFor="judge-scale">分值上界</Label>
+          <Select
             id="judge-scale"
             value={form.scaleMax}
             onChange={(e) => set({ scaleMax: Number(e.target.value) as 1 | 5 | 10 })}
-            className="h-9 rounded-sm border border-input bg-card px-2 text-sm text-foreground"
           >
             <option value={1}>1</option>
             <option value={5}>5</option>
             <option value={10}>10</option>
-          </select>
+          </Select>
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="judge-threshold" className="text-xs text-muted-foreground">通过阈值（0-1）</label>
+          <Label htmlFor="judge-threshold">通过阈值（0-1）</Label>
           <Input
             id="judge-threshold"
             type="number"
@@ -269,21 +281,22 @@ function JudgeForm({
             step={0.05}
             value={form.passThreshold}
             onChange={(e) => set({ passThreshold: Number(e.target.value) })}
+            className="num"
           />
         </div>
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <label htmlFor="judge-prompt" className="text-xs text-muted-foreground">评分 Prompt（必须引用 {'{{input}}'} / {'{{output}}'} / {'{{reference}}'}）</label>
-          <textarea
+          <Label htmlFor="judge-prompt">评分 Prompt（必须引用 {'{{input}}'} / {'{{output}}'} / {'{{reference}}'}）</Label>
+          <Textarea
             id="judge-prompt"
             rows={4}
             value={form.promptTemplate}
             onChange={(e) => set({ promptTemplate: e.target.value })}
             required
-            className="rounded-sm border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
+            className="font-mono text-xs"
           />
         </div>
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <label htmlFor="judge-desc" className="text-xs text-muted-foreground">备注（可选）</label>
+          <Label htmlFor="judge-desc">备注（可选）</Label>
           <Input id="judge-desc" value={form.description} onChange={(e) => set({ description: e.target.value })} />
         </div>
       </div>

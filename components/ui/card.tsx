@@ -1,9 +1,14 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-/** 卡片：用 1px 边框表达层级，**默认无阴影**（`DESIGN.md` §1.1）。 */
+/** 卡片：以 1px 结构线分隔并叠加极克制 --shadow-card（`DESIGN.md` §1.1）。 */
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): React.ReactElement {
-  return <div className={cn('rounded-md border border-border bg-card', className)} {...props} />;
+  return (
+    <div
+      className={cn('rounded-md border border-border bg-card shadow-card', className)}
+      {...props}
+    />
+  );
 }
 
 export function CardHeader({

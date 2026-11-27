@@ -6,6 +6,8 @@ import {
   Coins,
   Database,
   ListChecks,
+  PanelLeftClose,
+  PanelLeftOpen,
   Play,
   Settings,
   Target,
@@ -30,6 +32,8 @@ interface SidebarProps {
   readonly activeHref?: string;
   readonly collapsed?: boolean;
   readonly onToggleCollapsed?: () => void;
+  readonly onNavigate?: () => void;
+  readonly className?: string;
 }
 
 /**
@@ -43,16 +47,25 @@ export function Sidebar({
   activeHref,
   collapsed = false,
   onToggleCollapsed,
+  onNavigate,
+  className,
 }: SidebarProps): React.ReactElement {
   return (
     <aside
       className={cn(
         'flex h-full shrink-0 flex-col border-r border-border bg-card',
         collapsed ? 'w-sidebar-collapsed' : 'w-sidebar',
+        className,
       )}
       aria-label="主导航"
     >
       <div className="flex h-topbar shrink-0 items-center gap-2 border-b border-border px-3">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-primary/40 bg-primary/10"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+        </span>
         <span className="truncate text-sm font-semibold tracking-tight text-foreground">
           {collapsed ? 'EP' : '评测中台'}
         </span>
@@ -60,11 +73,15 @@ export function Sidebar({
           <button
             type="button"
             onClick={onToggleCollapsed}
-            className="ml-auto inline-flex h-6 w-6 min-h-tap min-w-tap items-center justify-center rounded-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground"
+            className="ml-auto inline-flex h-6 w-6 min-h-tap min-w-tap items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors duration-[120ms] hover:border-border hover:bg-muted hover:text-foreground"
             aria-label={collapsed ? '展开侧边导航' : '收起侧边导航'}
             aria-expanded={!collapsed}
           >
-            <span aria-hidden="true">{collapsed ? '»' : '«'}</span>
+            {collapsed ? (
+              <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
           </button>
         ) : null}
       </div>
@@ -87,6 +104,7 @@ export function Sidebar({
                   item={item}
                   active={activeHref !== undefined && activeHref === item.href}
                   collapsed={collapsed}
+                  {...(onNavigate === undefined ? {} : { onNavigate })}
                 />
               ))}
             </ul>
@@ -101,18 +119,20 @@ function NavRow({
   item,
   active,
   collapsed,
+  onNavigate,
 }: {
   item: NavItemSpec;
   active: boolean;
   collapsed: boolean;
+  onNavigate?: () => void;
 }): React.ReactElement {
   const Icon = NAV_ICONS[item.icon];
   const inner = (
     <>
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <Icon className={cn('h-4 w-4 shrink-0', active && 'text-primary')} aria-hidden="true" />
       {!collapsed ? <span className="truncate">{item.label}</span> : null}
       {!collapsed && item.badge !== undefined ? (
-        <span className="ml-auto rounded-sm bg-muted px-1.5 text-2xs text-muted-foreground">
+        <span className="ml-auto rounded-sm border border-border bg-muted px-1.5 font-mono text-2xs text-subtle">
           {item.badge}
         </span>
       ) : null}
@@ -123,7 +143,7 @@ function NavRow({
     <li>
       {item.disabled === true ? (
         <span
-          className="flex h-8 items-center gap-2 px-3 text-sm text-muted-foreground/60"
+          className="flex h-8 items-center gap-2 border-l-2 border-transparent px-3 text-sm text-muted-foreground/60"
           aria-disabled="true"
           title={`${item.label}（P1 支持）`}
         >
@@ -132,13 +152,14 @@ function NavRow({
       ) : (
         <a
           href={item.href}
+          onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
           title={collapsed ? item.label : undefined}
           className={cn(
-            'flex h-8 items-center gap-2 rounded-sm px-3 text-sm transition-colors duration-[120ms]',
+            'flex h-8 items-center gap-2 border-l-2 px-3 text-sm transition-colors duration-[120ms]',
             active
-              ? 'bg-muted font-medium text-foreground'
-              : 'text-body hover:bg-muted hover:text-foreground',
+              ? 'border-primary bg-muted font-medium text-foreground'
+              : 'border-transparent text-body hover:bg-muted/70 hover:text-foreground',
           )}
         >
           {inner}

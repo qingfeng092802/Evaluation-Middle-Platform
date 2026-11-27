@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Terminal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { emptyState, type EmptyStateKey } from '@/lib/ui/derive';
 
@@ -26,10 +27,16 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border px-6 py-10 text-center',
+        'flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border bg-card px-6 py-10 text-center shadow-card',
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground"
+      >
+        <Terminal className="h-4 w-4" />
+      </span>
       <p className="text-sm text-muted-foreground">{state.message}</p>
       {state.actions.length > 0 ? (
         <div className="flex flex-wrap items-center justify-center gap-2">

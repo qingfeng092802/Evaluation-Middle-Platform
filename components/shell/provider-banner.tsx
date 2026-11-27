@@ -28,7 +28,7 @@ export function ProviderBanner(): React.ReactElement | null {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-eval-warn bg-eval-warn-bg px-3 py-2"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-eval-warn-border bg-eval-warn-bg px-3 py-2 shadow-card"
     >
       <TriangleAlert className="h-4 w-4 shrink-0 text-eval-warn" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-sm text-eval-warn">

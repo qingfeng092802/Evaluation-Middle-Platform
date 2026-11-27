@@ -9,6 +9,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { MetricDeltaBadge } from '@/components/ui/metric-delta-badge';
+import { Kbd } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -33,29 +34,34 @@ import { formatScore } from '@/lib/format';
  * reason 数据，本批不做（不留空壳假交互）；算子逐算子 Δ 以小表呈现。
  */
 
-/** 行内 diff 行的着色与前缀（颜色不作唯一编码：−/+ 前缀必带）。 */
-function DiffLine({ row }: { row: DiffRow }): React.ReactElement {
+/** 行内 diff 行的着色与前缀（颜色不作唯一编码：−/+ 前缀必带，附行号槽与 2px 信号竖条）。 */
+function DiffLine({ row, lineNumber }: { row: DiffRow; lineNumber: number }): React.ReactElement {
   const prefix = row.type === 'del' ? '−' : row.type === 'add' ? '+' : ' ';
   return (
     <div
       className={
         row.type === 'del'
-          ? 'bg-eval-fail-bg px-2 text-eval-fail num'
+          ? 'num-mono flex items-start gap-2 border-l-2 border-eval-fail-mark bg-diff-del-bg px-2 py-0.5 text-xs text-diff-del-fg'
           : row.type === 'add'
-            ? 'bg-eval-pass-bg px-2 text-eval-pass num'
-            : 'px-2 text-body num'
+            ? 'num-mono flex items-start gap-2 border-l-2 border-eval-pass-mark bg-diff-add-bg px-2 py-0.5 text-xs text-diff-add-fg'
+            : 'num-mono flex items-start gap-2 border-l-2 border-transparent px-2 py-0.5 text-xs text-body'
       }
     >
-      <span className="select-none" aria-hidden="true">
+      <span className="num-mono w-7 shrink-0 select-none text-right text-2xs text-subtle">
+        {lineNumber}
+      </span>
+      <span className="w-3 shrink-0 select-none text-center" aria-hidden="true">
         {prefix}
       </span>
-      {row.text === '' ? ' ' : row.text}
+      <span className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere">
+        {row.text === '' ? ' ' : row.text}
+      </span>
     </div>
   );
 }
 
 function EmptyPane({ text }: { text: string }): React.ReactElement {
-  return <div className="px-2 py-3 text-xs text-muted-foreground">{text}</div>;
+  return <div className="px-3 py-4 text-xs text-muted-foreground">{text}</div>;
 }
 
 export interface CaseDiffSheetRow {
@@ -186,24 +192,32 @@ export function CaseDiffSheet({
             </div>
           </div>
           {row !== null ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <MetricDeltaBadge view={scoreView} />
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => onNavigate(-1)}
                 title="上一条（K）"
+                className="gap-1.5"
               >
-                上一条（K）
+                <span>上一条</span>
+                <Kbd>K</Kbd>
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => onNavigate(1)}
                 title="下一条（J）"
+                className="gap-1.5"
               >
-                下一条（J）
+                <span>下一条</span>
+                <Kbd>J</Kbd>
               </Button>
+              <span className="hidden items-center gap-1 text-2xs text-subtle sm:inline-flex">
+                <Kbd>Esc</Kbd>
+                关闭
+              </span>
             </div>
           ) : null}
         </SheetHeader>
@@ -215,34 +229,49 @@ export function CaseDiffSheet({
             </TabsList>
             <SheetBody className="px-4 py-3">
               <TabsContent value="split">
-                <div className="grid grid-cols-2 gap-2" data-testid="diff-split">
-                  <div>
-                    <div className="mb-1 text-2xs text-muted-foreground">基线输出</div>
-                    <ScrollArea className="h-[420px] rounded-sm border border-border">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="diff-split">
+                  <div className="min-w-0">
+                    <div className="mb-1.5 flex items-center gap-2 text-2xs text-muted-foreground">
+                      <span className="rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-2xs text-subtle">
+                        [BASE]
+                      </span>
+                      <span>基线输出</span>
+                    </div>
+                    <ScrollArea className="h-[420px] rounded-md border border-border bg-muted/40">
                       {row.baselineOutputText === null ? (
                         <EmptyPane text="暂无基线，仅显示本次输出" />
                       ) : (
-                        split.left.map((r, i) => <DiffLine key={i} row={r} />)
+                        split.left.map((r, i) => <DiffLine key={i} row={r} lineNumber={i + 1} />)
                       )}
                     </ScrollArea>
                   </div>
-                  <div>
-                    <div className="mb-1 text-2xs text-muted-foreground">当前输出</div>
-                    <ScrollArea className="h-[420px] rounded-sm border border-border">
+                  <div className="min-w-0">
+                    <div className="mb-1.5 flex items-center gap-2 text-2xs text-muted-foreground">
+                      <span className="rounded-sm border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-mono text-2xs text-primary">
+                        [CAND]
+                      </span>
+                      <span>当前输出</span>
+                    </div>
+                    <ScrollArea className="h-[420px] rounded-md border border-border bg-muted/40">
                       {row.currentOutputText === null ? (
                         <EmptyPane text="本条当前侧无输出" />
                       ) : (
-                        split.right.map((r, i) => <DiffLine key={i} row={r} />)
+                        split.right.map((r, i) => <DiffLine key={i} row={r} lineNumber={i + 1} />)
                       )}
                     </ScrollArea>
                   </div>
                 </div>
               </TabsContent>
               <TabsContent value="unified">
-                <div className="mb-1 text-2xs text-muted-foreground">行内对比（− 基线 / + 当前）</div>
-                <ScrollArea className="h-[440px] rounded-sm border border-border" data-testid="diff-unified">
+                <div className="mb-1.5 flex items-center gap-2 text-2xs text-muted-foreground">
+                  <span>行内对比（− 基线 / + 当前）</span>
+                </div>
+                <ScrollArea
+                  className="h-[440px] rounded-md border border-border bg-muted/40"
+                  data-testid="diff-unified"
+                >
                   {unified.map((r, i) => (
-                    <DiffLine key={i} row={r} />
+                    <DiffLine key={i} row={r} lineNumber={i + 1} />
                   ))}
                 </ScrollArea>
               </TabsContent>

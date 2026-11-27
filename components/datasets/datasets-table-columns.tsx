@@ -78,7 +78,11 @@ export function datasetsTableColumns(
       id: 'latestVersion',
       header: '最新版本',
       numeric: true,
-      cell: (d) => versionCell(d.latestVersionNo),
+      cell: (d) => (
+        <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-foreground">
+          {versionCell(d.latestVersionNo)}
+        </span>
+      ),
       sortValue: (d) => d.latestVersionNo,
     },
     {
@@ -99,7 +103,7 @@ export function datasetsTableColumns(
       id: 'updatedAt',
       header: '最近更新',
       numeric: true,
-      cell: (d) => <span className="num-mono">{formatTimestamp(d.updatedAt)}</span>,
+      cell: (d) => <span className="num-mono text-subtle">{formatTimestamp(d.updatedAt)}</span>,
       sortValue: (d) => d.updatedAt,
     },
     {

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useSyncExternalStore } from 'react';
+import { Lock, LockOpen } from 'lucide-react';
 import {
   getSessionRole,
   lockSession,
@@ -58,11 +59,12 @@ export function AuthUnlock(): React.ReactElement {
 
   if (role !== null) {
     return (
-      <div className="flex items-center gap-2 text-xs">
+      <div className="flex items-center gap-1.5 text-xs">
         <span
           data-testid="auth-role-badge"
-          className="rounded-sm border border-border bg-muted px-2 py-1 text-foreground"
+          className="inline-flex min-h-tap items-center gap-1 rounded-sm border border-eval-pass-border bg-eval-pass-bg px-2 py-0.5 font-mono text-2xs font-medium text-eval-pass"
         >
+          <LockOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
           {role === 'B' ? '已解锁 · ROLE-B' : '已解锁 · ROLE-A'}
         </span>
         <button
@@ -71,7 +73,7 @@ export function AuthUnlock(): React.ReactElement {
             void onLock();
           }}
           disabled={busy}
-          className="h-7 rounded-sm border border-border bg-card px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+          className="min-h-tap h-7 rounded-sm border border-border bg-card px-2 text-xs text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground disabled:opacity-50"
         >
           锁定
         </button>
@@ -87,7 +89,8 @@ export function AuthUnlock(): React.ReactElement {
       className="flex items-center gap-1.5 text-xs"
     >
       <label className="flex items-center gap-1.5 text-muted-foreground">
-        <span>未解锁</span>
+        <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span className="hidden sm:inline">未解锁</span>
         <input
           type="password"
           value={keyInput}
@@ -98,13 +101,13 @@ export function AuthUnlock(): React.ReactElement {
           placeholder="输入 Key 解锁"
           aria-label="API Key"
           autoComplete="off"
-          className="h-7 w-36 rounded-sm border border-border bg-card px-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-7 w-24 rounded-sm border border-input bg-card px-2 font-mono text-xs text-foreground placeholder:font-sans placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:w-32"
         />
       </label>
       <button
         type="submit"
         disabled={busy || keyInput.trim() === ''}
-        className="h-7 rounded-sm border border-border bg-card px-2 text-xs text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+        className="min-h-tap h-7 rounded-sm border border-border bg-card px-2 text-xs text-foreground shadow-card transition-colors duration-[120ms] hover:bg-muted disabled:opacity-50"
       >
         解锁
       </button>

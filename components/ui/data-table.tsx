@@ -113,7 +113,19 @@ export function DataTable<T>({
     //     的**唯一合法包含块**——没有它，这些 span 的包含块是初始包含块（根），
     //     静态位置落在宽表格右端视口之外（1024 下实测 x=1336），把文档撑宽 313px
     //     且穿透 overflow:hidden/clip 三层裁剪。相对锚定后 span 收进容器内部滚动区。
-    <div className={cn('relative w-full max-w-full overflow-x-auto', className)} aria-busy={refreshing}>
+    <div
+      className={cn(
+        'relative w-full max-w-full overflow-x-auto rounded-md border border-border bg-card shadow-card',
+        className,
+      )}
+      aria-busy={refreshing}
+    >
+      {rows.length > 0 ? (
+        <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-1 text-2xs text-subtle sm:hidden">
+          <span>左右滑动查看完整列</span>
+          <span className="num">共 {rows.length} 条</span>
+        </div>
+      ) : null}
       <Table>
         <TableHead>
           <TableRow className="hover:bg-transparent">

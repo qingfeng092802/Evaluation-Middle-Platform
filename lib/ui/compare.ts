@@ -13,7 +13,7 @@
  *  - 缺侧算子 `currentMean=null` 原样保留为 null —— 补 0 会把「没配算子」画成「0 分」。
  */
 import type { CompareMetricRow, OperatorDiffRow } from '@eval-platform/contracts';
-import { formatCost, formatDelta, formatScore } from '../format/index.js';
+import { formatCost, formatDelta, formatLatency, formatScore } from '../format/index.js';
 import type { ChartTheme } from '../charts/theme.js';
 
 export type { ChartTheme } from '../charts/theme.js';
@@ -76,12 +76,19 @@ export function metricDeltaView(row: CompareMetricRow): MetricDeltaView {
   const variant = d === 0 ? 'muted' : good ? 'pass' : 'fail';
   const dirWord = d === 0 ? '持平' : d > 0 ? '上升' : '下降';
   const goodWord = d === 0 ? '' : good ? '，变好' : '，变差';
-  const unit = row.metric.startsWith('latency') ? ' ms' : '';
+  const isLatency = row.metric.startsWith('latency');
+  const unit = isLatency ? ' ms' : '';
+  const sign = d > 0 ? '+' : d < 0 ? '-' : '';
+  const deltaText = isLatency
+    ? arrow === null
+      ? formatLatency(0)
+      : `${sign}${formatLatency(Math.abs(d))} ${arrow}`
+    : formatDelta(d);
   return {
     kind: 'delta',
     variant,
     arrow,
-    deltaText: formatDelta(d),
+    deltaText,
     ariaLabel: `较基线${dirWord} ${String(Math.abs(d))}${unit}${goodWord}`,
   };
 }
@@ -148,6 +155,52 @@ export function radarOption(operators: OperatorDiffRow[], theme: ChartTheme): Re
         itemStyle: { color: theme.current },
         areaStyle: { color: theme.current, opacity: 0.12 },
         symbolSize: 8,
+      },
+    ],
+  };
+}
+
+/**
+ * 算子数 `< 3` 时雷达会退化为点或单线，自动降级为水平分组对比柱图（同样严格使用 ChartTheme）。
+ */
+export function operatorBarOption(operators: OperatorDiffRow[], theme: ChartTheme): Record<string, unknown> {
+  return {
+    legend: { data: ['基线', '当前'], bottom: 0, textStyle: { color: theme.text } },
+    tooltip: {
+      trigger: 'axis',
+      ...(theme.cardBg !== undefined ? { backgroundColor: theme.cardBg } : {}),
+      ...(theme.border !== undefined ? { borderColor: theme.border } : {}),
+      textStyle: { color: theme.text },
+    },
+    grid: { left: 20, right: 36, top: 16, bottom: 40, containLabel: true },
+    xAxis: {
+      type: 'value',
+      min: 0,
+      max: 1,
+      splitLine: { lineStyle: { color: theme.grid } },
+      axisLine: { lineStyle: { color: theme.axis } },
+      axisLabel: { color: theme.mutedText ?? theme.text },
+    },
+    yAxis: {
+      type: 'category',
+      data: operators.map((o) => o.evaluatorKey),
+      axisLine: { lineStyle: { color: theme.axis } },
+      axisLabel: { color: theme.text, width: 160, overflow: 'truncate' },
+    },
+    series: [
+      {
+        type: 'bar',
+        name: '基线',
+        data: operators.map((o) => o.baselineMean),
+        itemStyle: { color: theme.baseline },
+        barMaxWidth: 16,
+      },
+      {
+        type: 'bar',
+        name: '当前',
+        data: operators.map((o) => o.currentMean),
+        itemStyle: { color: theme.current },
+        barMaxWidth: 16,
       },
     ],
   };

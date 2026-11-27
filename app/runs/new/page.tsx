@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import { Check } from 'lucide-react';
 import {
   DatasetListResponse,
   DatasetVersionListResponse,
@@ -130,109 +131,192 @@ export default function NewRunPage(): React.ReactElement {
         { label: '发起评测', href: '/runs/new' },
       ]}
     >
-      <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-4">
-        <h1 className="text-base font-semibold text-foreground">发起评测</h1>
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
+        <div className="flex items-center gap-2">
+          <h1 className="text-base font-semibold text-foreground">发起评测</h1>
+          <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+            PG-02
+          </span>
+        </div>
 
-        {/* 步骤指示：编号 + 标题，当前步高亮 */}
-        <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-          {['选择评测集版本', '选择待测目标', '配置评测算子', '确认并发与运行'].map((title, i) => (
-            <li key={title} className="flex items-center gap-2">
-              <span
-                className={[
-                  'num inline-flex h-5 w-5 items-center justify-center rounded-full border',
-                  i === step
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : perStepReady[i] === true
-                      ? 'border-eval-pass text-eval-pass'
-                      : 'border-border text-muted-foreground',
-                ].join(' ')}
-                aria-hidden="true"
+        {/* 4 步遥测步进轨 */}
+        <nav aria-label="评测创建步骤" className="rounded-md border border-border bg-card px-4 py-3 shadow-card">
+          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-2">
+            {['选评测集', '选待测目标', '配算子与权重', '确认并发并启动'].map((title, i) => {
+              const active = i === step;
+              const done = perStepReady[i] === true && i < step;
+              return (
+                <li
+                  key={title}
+                  aria-current={active ? 'step' : undefined}
+                  className="flex items-center gap-2"
+                >
+                  <div
+                    className={[
+                      'flex min-w-0 flex-1 items-center gap-2 rounded-sm border px-2.5 py-1.5 text-xs',
+                      active
+                        ? 'border-primary bg-eval-running-bg font-medium text-foreground'
+                        : done
+                          ? 'border-eval-pass-border bg-eval-pass-bg text-eval-pass'
+                          : 'border-border bg-muted/50 text-muted-foreground',
+                    ].join(' ')}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={[
+                        'num-mono inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border text-2xs',
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : done
+                            ? 'border-eval-pass-border bg-card text-eval-pass'
+                            : 'border-border bg-card text-subtle',
+                      ].join(' ')}
+                    >
+                      {done ? <Check className="h-3 w-3" /> : `0${String(i + 1)}`}
+                    </span>
+                    <span className="truncate">{title}</span>
+                  </div>
+                  {i < 3 ? (
+                    <span
+                      aria-hidden="true"
+                      className={done ? 'hidden h-px w-3 shrink-0 bg-eval-pass-mark lg:block' : 'hidden h-px w-3 shrink-0 bg-border lg:block'}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+            {step === 0 ? (
+              <StepDataset selectedId={datasetVersionId} onSelect={setDatasetVersionId} />
+            ) : null}
+            {step === 1 ? (
+              <StepTarget selectedId={targetVersionId} onSelect={setTargetVersionId} />
+            ) : null}
+            {step === 2 ? (
+              <StepEvaluators
+                selected={selected}
+                onChange={setSelected}
+                judge={judge}
+                onJudgeChange={setJudge}
+                providers={providers.data?.items ?? []}
+                retrievalReadiness={preflight.data?.retrievalReadiness ?? null}
+              />
+            ) : null}
+            {step === 3 ? (
+              <StepConfirm
+                name={name}
+                onNameChange={setName}
+                concurrency={concurrency}
+                onConcurrencyChange={setConcurrency}
+                preflight={preflight.data}
+                preflightError={preflight.error?.message ?? null}
+                evaluatorCount={evaluators.length}
+              />
+            ) : null}
+
+            {error !== null ? (
+              <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail shadow-card">
+                {error}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={step === 0 || busy}
+                onClick={() => setStep((s) => Math.max(0, s - 1))}
               >
-                {i + 1}
-              </span>
-              <span className={i === step ? 'font-medium text-foreground' : 'text-muted-foreground'}>
-                {title}
-              </span>
-              {i < 3 ? (
-                <span className="text-muted-foreground" aria-hidden="true">
-                  /
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-
-        {step === 0 ? (
-          <StepDataset selectedId={datasetVersionId} onSelect={setDatasetVersionId} />
-        ) : null}
-        {step === 1 ? (
-          <StepTarget selectedId={targetVersionId} onSelect={setTargetVersionId} />
-        ) : null}
-        {step === 2 ? (
-          <StepEvaluators
-            selected={selected}
-            onChange={setSelected}
-            judge={judge}
-            onJudgeChange={setJudge}
-            providers={providers.data?.items ?? []}
-            retrievalReadiness={preflight.data?.retrievalReadiness ?? null}
-          />
-        ) : null}
-        {step === 3 ? (
-          <StepConfirm
-            name={name}
-            onNameChange={setName}
-            concurrency={concurrency}
-            onConcurrencyChange={setConcurrency}
-            preflight={preflight.data}
-            preflightError={preflight.error?.message ?? null}
-            evaluatorCount={selected.length}
-          />
-        ) : null}
-
-        {error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
-            {error}
+                上一步
+              </Button>
+              {step < 3 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!canNext}
+                  onClick={() => setStep((s) => Math.min(3, s + 1))}
+                >
+                  下一步
+                </Button>
+              ) : (
+                <Button type="button" size="sm" disabled={!canNext || busy} onClick={() => void onStart()}>
+                  启动评测
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  // 二次确认的文案按 §5 原文：「放弃本次配置？」
+                  if (window.confirm('放弃本次配置？')) router.push('/runs');
+                }}
+              >
+                取消
+              </Button>
+              {busy ? <span className="text-xs text-muted-foreground">提交中…</span> : null}
+            </div>
           </div>
-        ) : null}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={step === 0 || busy}
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
+          <aside
+            aria-label="本次配置快照摘要"
+            className="telemetry-top-accent rounded-md border border-border bg-card p-4 shadow-card lg:sticky lg:top-4 lg:col-span-4"
           >
-            上一步
-          </Button>
-          {step < 3 ? (
-            <Button
-              type="button"
-              size="sm"
-              disabled={!canNext}
-              onClick={() => setStep((s) => Math.min(3, s + 1))}
-            >
-              下一步
-            </Button>
-          ) : (
-            <Button type="button" size="sm" disabled={!canNext || busy} onClick={() => void onStart()}>
-              启动评测
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              // 二次确认的文案按 §5 原文：「放弃本次配置？」
-              if (window.confirm('放弃本次配置？')) router.push('/runs');
-            }}
-          >
-            取消
-          </Button>
-          {busy ? <span className="text-xs text-muted-foreground">提交中…</span> : null}
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <h2 className="text-xs font-semibold text-foreground">只读配置快照</h2>
+              <span className="num-mono text-2xs text-subtle">STEP {String(step + 1)}/4</span>
+            </div>
+            <dl className="mt-3 flex flex-col gap-2 text-xs">
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-muted-foreground">评测集版本</dt>
+                <dd className="num-mono text-foreground">
+                  {datasetVersionId === null ? '未选择' : truncateHash(datasetVersionId)}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-muted-foreground">待测目标版本</dt>
+                <dd className="num-mono text-foreground">
+                  {targetVersionId === null ? '未选择' : truncateHash(targetVersionId)}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-muted-foreground">已选算子</dt>
+                <dd className="num-mono text-foreground">{evaluators.length} 个</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-muted-foreground">并发度</dt>
+                <dd className="num-mono text-foreground">{concurrency || '—'}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-muted-foreground">前置检查</dt>
+                <dd className="text-foreground">
+                  {preflight.data === null
+                    ? '待选择完成'
+                    : preflight.data.canStart
+                      ? '通过'
+                      : '存在阻断项'}
+                </dd>
+              </div>
+            </dl>
+            {evaluators.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-1 border-t border-border pt-2.5">
+                {evaluators.map((ev, idx) => (
+                  <span
+                    key={`${ev.config.key}-${String(idx)}`}
+                    className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle"
+                  >
+                    {ev.config.key} · w={String(ev.weight)}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </aside>
         </div>
       </div>
     </AppShellWithTheme>

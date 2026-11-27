@@ -53,16 +53,19 @@ export function LiveRunProgressBar({
   });
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 shadow-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         {/*
           固定 `min-w` 而不是靠内容撑宽：计数从 99 涨到 100 时整条会左右抖一下。
           配合 `.num`（tabular-nums）数字段宽度才能稳定。
         */}
-        <span className="num min-w-[22ch] text-xs text-foreground">{label}</span>
+        <span className="num min-w-[22ch] text-xs font-medium text-foreground">{label}</span>
         {live ? (
-          <span className="flex items-center gap-1.5 text-2xs text-eval-running">
-            <span className="h-1.5 w-1.5 rounded-full bg-eval-running-mark" aria-hidden="true" />
+          <span className="flex items-center gap-1.5 rounded-sm border border-eval-running-border bg-eval-running-bg px-2 py-0.5 font-mono text-2xs text-eval-running">
+            <span
+              className="h-2 w-2 rounded-full bg-eval-running-mark animate-eval-pulse motion-reduce:animate-none"
+              aria-hidden="true"
+            />
             实时更新中
           </span>
         ) : null}
@@ -79,7 +82,7 @@ export function LiveRunProgressBar({
         max={100}
         aria-label="运行进度"
         className={cn(
-          'h-1.5 w-full appearance-none overflow-hidden rounded-sm bg-muted',
+          'h-2 w-full appearance-none overflow-hidden rounded-sm bg-muted',
           '[&::-webkit-progress-bar]:bg-muted',
           '[&::-webkit-progress-value]:bg-eval-running-mark',
           '[&::-moz-progress-bar]:bg-eval-running-mark',

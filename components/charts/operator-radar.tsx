@@ -2,14 +2,14 @@
 
 import * as React from 'react';
 import * as echarts from 'echarts/core';
-import { RadarChart } from 'echarts/charts';
-import { LegendComponent, TooltipComponent } from 'echarts/components';
+import { BarChart, RadarChart } from 'echarts/charts';
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 
-echarts.use([RadarChart, LegendComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([RadarChart, BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 /**
- * 算子雷达图（`DESIGN.md` §5.1：PG-08 / PG-03 双系列雷达）。
+ * 算子雷达图 / 分组柱图（`DESIGN.md` §5.1：PG-08 / PG-03 双系列算子对比）。
  *
  * option 由 `lib/ui/compare.ts` 的纯函数生成（主题来自 Token，禁裸 hex）；
  * 本组件只负责 echarts 生命周期：init → setOption → resize → dispose。
@@ -32,8 +32,11 @@ export function OperatorRadar({
     chart.setOption(option as Parameters<typeof chart.setOption>[0]);
     const onResize = () => chart.resize();
     window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
+    ro?.observe(el);
     return () => {
       window.removeEventListener('resize', onResize);
+      ro?.disconnect();
       chart.dispose();
     };
   }, [option]);

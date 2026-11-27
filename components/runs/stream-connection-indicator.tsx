@@ -43,7 +43,7 @@ export function StreamConnectionIndicator({
 
   return (
     <span
-      className="flex items-center gap-1.5 text-2xs"
+      className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-muted/60 px-2 py-0.5 font-mono text-2xs"
       aria-live="polite"
       aria-atomic="false"
     >

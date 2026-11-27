@@ -41,7 +41,7 @@ export function ThemeToggle(): React.ReactElement {
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="inline-flex h-7 w-7 min-h-tap min-w-tap items-center justify-center rounded-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground"
+      className="inline-flex h-7 w-7 min-h-tap min-w-tap items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors duration-[120ms] hover:border-border hover:bg-muted hover:text-foreground"
     >
       {theme === 'dark' ? (
         <Sun className="h-4 w-4" aria-hidden="true" />

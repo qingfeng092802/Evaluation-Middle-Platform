@@ -24,7 +24,9 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { LiveRunProgressBar } from '@/components/runs/live-run-progress-bar';
+import { RunPipelineRail } from '@/components/runs/run-pipeline-rail';
 import { StreamConnectionIndicator } from '@/components/runs/stream-connection-indicator';
 import { useApi } from '@/lib/ui/use-api';
 import { milestoneOf } from '@/lib/ui/run-stream-client';
@@ -323,7 +325,7 @@ export default function RunDetailPage(): React.ReactElement {
     return (
       <AppShellWithTheme breadcrumbs={breadcrumbs(runId)}>
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail shadow-card">
             {run.error === null ? '评测运行不存在。' : `加载失败：${run.error.message}`}
           </div>
           <Button type="button" variant="outline" size="sm" onClick={() => router.push('/runs')}>
@@ -356,6 +358,9 @@ export default function RunDetailPage(): React.ReactElement {
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-base font-semibold text-foreground">{detail.name}</h1>
             <StatusBadge status={detail.status} />
+            <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+              epoch #{detail.claimEpoch}
+            </span>
           </div>
 
           <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
@@ -365,12 +370,20 @@ export default function RunDetailPage(): React.ReactElement {
             <MetaItem label="并发">{String(detail.concurrency)}</MetaItem>
             <MetaItem label="发起人">{detail.createdBy}</MetaItem>
             <MetaItem label="开始时间">
-              <span className="num-mono">{formatTimestamp(detail.startedAt)}</span>
+              <span className="num-mono text-subtle">{formatTimestamp(detail.startedAt)}</span>
             </MetaItem>
             <MetaItem label="结束时间">
-              <span className="num-mono">{formatTimestamp(detail.finishedAt)}</span>
+              <span className="num-mono text-subtle">{formatTimestamp(detail.finishedAt)}</span>
             </MetaItem>
           </dl>
+
+          <RunPipelineRail
+            status={runStatus}
+            completedCases={completed}
+            totalCases={totalCount}
+            failedCases={failedCount}
+            evaluatorCount={detail.evaluators.length}
+          />
 
           <ReproducibilityNote detail={detail} />
         </div>
@@ -381,15 +394,15 @@ export default function RunDetailPage(): React.ReactElement {
             <div
               key={card.key}
               className={[
-                'flex flex-col gap-1 rounded-md border border-border px-3 py-2',
-                card.primary ? 'bg-muted/40' : 'bg-card',
-              ].join(' ')}
+                'flex flex-col gap-1 rounded-md border border-border bg-card px-3 py-2.5 shadow-card',
+                card.primary ? 'telemetry-top-accent' : '',
+              ].join(' ').trim()}
             >
-              <span className="text-2xs text-muted-foreground">{card.label}</span>
+              <span className="text-2xs text-subtle">{card.label}</span>
               <span
                 className={[
-                  'num font-semibold text-foreground',
-                  card.primary ? 'text-base' : 'text-sm',
+                  'num-mono font-semibold text-foreground',
+                  card.primary ? 'text-lg leading-tight' : 'text-sm',
                 ].join(' ')}
               >
                 {card.value}
@@ -427,25 +440,16 @@ export default function RunDetailPage(): React.ReactElement {
         {/* ---- 区域 4 · 工具栏（P0 仅按得分排序） ---- */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">按得分</span>
-          <Button
-            type="button"
-            size="sm"
-            variant={order === 'asc' ? 'secondary' : 'outline'}
-            onClick={() => setOrder('asc')}
-            aria-pressed={order === 'asc'}
-          >
-            升序
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={order === 'desc' ? 'secondary' : 'outline'}
-            onClick={() => setOrder('desc')}
-            aria-pressed={order === 'desc'}
-          >
-            降序
-          </Button>
-          <span className="num text-2xs text-muted-foreground">
+          <SegmentedControl<'asc' | 'desc'>
+            ariaLabel="按得分排序方向"
+            value={order}
+            onChange={setOrder}
+            options={[
+              { value: 'asc', label: '升序' },
+              { value: 'desc', label: '降序' },
+            ]}
+          />
+          <span className="num text-2xs text-subtle">
             共 {detail.counts.totalCases} 条 · 成功 {detail.counts.succeededCases} ·
             失败 {detail.counts.failedCases}
           </span>
@@ -453,7 +457,7 @@ export default function RunDetailPage(): React.ReactElement {
 
         {/* ---- 区域 5 · 明细表 ---- */}
         {cases.error !== null ? (
-          <div className="rounded-md border border-eval-fail bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail">
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail shadow-card">
             明细加载失败：{cases.error.message}
           </div>
         ) : null}
@@ -540,24 +544,32 @@ function ReproducibilityNote({
   const rows = reproducibilityRows(detail.reproducibility);
 
   return (
-    <details className="group rounded-md border border-border bg-card px-3 py-2">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-xs text-foreground">
+    <details className="group rounded-md border border-border bg-card px-3 py-2 shadow-card">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-xs text-foreground">
         <ChevronRight
           className="h-3 w-3 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
           aria-hidden="true"
         />
         {/* 原文，不得改写。改成「可复现」就是对用户的谎言。 */}
         <span className="font-medium">{emptyState('reproducibilityNotice').message}</span>
-        <span className="text-2xs text-muted-foreground">展开看快照字段</span>
+        <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+          runner {detail.runnerVersion}
+        </span>
+        <span className="ml-auto text-2xs text-muted-foreground group-open:hidden">
+          展开看快照字段
+        </span>
+        <span className="ml-auto hidden text-2xs text-muted-foreground group-open:inline">
+          收起快照字段
+        </span>
       </summary>
 
-      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 border-t border-border pt-2 sm:grid-cols-2">
+      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1.5 border-t border-border pt-2 sm:grid-cols-2">
         {rows.map((row) => (
-          <div key={row.label} className="flex items-baseline justify-between gap-2">
-            <dt className="text-2xs text-muted-foreground">{row.label}</dt>
+          <div key={row.label} className="flex min-w-0 items-baseline justify-between gap-2">
+            <dt className="shrink-0 text-2xs text-muted-foreground">{row.label}</dt>
             <dd
               className={[
-                'text-2xs text-foreground',
+                'min-w-0 text-right text-2xs text-foreground wrap-anywhere',
                 row.mono ? 'num-mono' : '',
               ].join(' ').trim()}
             >

@@ -66,19 +66,24 @@ export function ledgerBarOption(
 ): Record<string, unknown> {
   const top = rows.slice(0, 12);
   return {
-    grid: { left: 8, right: 16, top: 8, bottom: 0, containLabel: true },
-    tooltip: { trigger: 'item', textStyle: { color: theme.text } },
+    grid: { left: 16, right: 44, top: 12, bottom: 8, containLabel: true },
+    tooltip: {
+      trigger: 'item',
+      ...(theme.cardBg !== undefined ? { backgroundColor: theme.cardBg } : {}),
+      ...(theme.border !== undefined ? { borderColor: theme.border } : {}),
+      textStyle: { color: theme.text },
+    },
     xAxis: {
       type: 'value',
       axisLine: { lineStyle: { color: theme.axis } },
       splitLine: { lineStyle: { color: theme.grid } },
-      axisLabel: { color: theme.text },
+      axisLabel: { color: theme.mutedText ?? theme.text },
     },
     yAxis: {
       type: 'category',
       data: top.map((r) => r.label),
       axisLine: { lineStyle: { color: theme.axis } },
-      axisLabel: { color: theme.text, width: 160, overflow: 'truncate' },
+      axisLabel: { color: theme.text, width: 220, overflow: 'truncate' },
     },
     series: [
       {

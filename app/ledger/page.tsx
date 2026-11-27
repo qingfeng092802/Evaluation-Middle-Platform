@@ -9,8 +9,8 @@ import { CostLedgerResponse } from '@eval-platform/contracts';
 import type { CostLedgerDimension } from '@eval-platform/contracts';
 import { AppShellWithTheme } from '@/components/shell/app-shell';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
-import { Button } from '@/components/ui/button';
-import { rootChartTheme } from '@/lib/charts/theme';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { useChartTheme } from '@/components/charts/use-chart-theme';
 import {
   LEDGER_DIMENSIONS,
   defaultLedgerRange,
@@ -56,37 +56,29 @@ export default function LedgerPage(): React.ReactElement {
   return (
     <AppShellWithTheme breadcrumbs={[{ label: '管理' }, { label: '成本台账' }]}>
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-base font-semibold text-foreground">成本台账</h1>
-          <div className="ml-auto flex items-center gap-2">
-            {LEDGER_DIMENSIONS.map((d) => (
-              <Button
-                key={d.value}
-                size="sm"
-                variant={dimension === d.value ? 'default' : 'ghost'}
-                aria-pressed={dimension === d.value}
-                onClick={() => setDimension(d.value)}
-              >
-                {d.label}
-              </Button>
-            ))}
-            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-            <Button
-              size="sm"
-              variant={view === 'chart' ? 'default' : 'ghost'}
-              aria-pressed={view === 'chart'}
-              onClick={() => setView('chart')}
-            >
-              图表
-            </Button>
-            <Button
-              size="sm"
-              variant={view === 'table' ? 'default' : 'ghost'}
-              aria-pressed={view === 'table'}
-              onClick={() => setView('table')}
-            >
-              表格
-            </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h1 className="text-base font-semibold text-foreground">成本台账</h1>
+            <span className="num-mono rounded-sm border border-border bg-muted px-1.5 py-0.5 text-2xs text-subtle">
+              PG-10
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl<CostLedgerDimension>
+              ariaLabel="台账统计维度"
+              value={dimension}
+              onChange={setDimension}
+              options={LEDGER_DIMENSIONS}
+            />
+            <SegmentedControl<'chart' | 'table'>
+              ariaLabel="台账视图切换"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'chart', label: '图表' },
+                { value: 'table', label: '表格' },
+              ]}
+            />
           </div>
         </div>
 
@@ -96,18 +88,30 @@ export default function LedgerPage(): React.ReactElement {
           </p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {ledgerSummaryCards(summary).map((c) => (
-                <div key={c.label} className="rounded-md border border-border bg-card p-3">
-                  <div className="text-xs text-muted-foreground">{c.label}</div>
-                  <div className="mt-1 text-lg font-semibold tabular-nums text-foreground">{c.value}</div>
-                  {c.hint !== undefined ? <div className="mt-1 text-xs text-muted-foreground">{c.hint}</div> : null}
+                <div
+                  key={c.label}
+                  className="telemetry-top-accent rounded-md border border-border bg-card p-3 shadow-card"
+                >
+                  <div className="text-2xs text-subtle">{c.label}</div>
+                  <div className="num-mono mt-1 text-lg font-semibold leading-tight text-foreground">
+                    {c.value}
+                  </div>
+                  {c.hint !== undefined ? (
+                    <div className="mt-1 text-2xs text-muted-foreground">{c.hint}</div>
+                  ) : null}
                 </div>
               ))}
             </div>
 
             {view === 'chart' ? (
-              <LedgerBar rows={rows} ariaLabel={`按${ledgerDimensionLabel(dimension)}分组的成本柱状图`} />
+              <div className="rounded-md border border-border bg-card p-4 shadow-card">
+                <LedgerBar
+                  rows={rows}
+                  ariaLabel={`按${ledgerDimensionLabel(dimension)}分组的成本柱状图`}
+                />
+              </div>
             ) : rows.length > 0 ? (
               <DataTable rows={rows} columns={columns} getRowId={(r) => r.dimensionKey} />
             ) : (
@@ -125,7 +129,8 @@ export default function LedgerPage(): React.ReactElement {
 /** 图表容器（与 OperatorRadar 同构：init → setOption → resize → dispose）。 */
 function LedgerBar({ rows, ariaLabel }: { rows: { label: string; costTotal: number }[]; ariaLabel: string }): React.ReactElement {
   const ref = React.useRef<HTMLDivElement | null>(null);
-  const option = React.useMemo(() => ledgerBarOption(rows, rootChartTheme()), [rows]);
+  const theme = useChartTheme();
+  const option = React.useMemo(() => ledgerBarOption(rows, theme), [rows, theme]);
 
   React.useEffect(() => {
     const el = ref.current;
@@ -134,8 +139,11 @@ function LedgerBar({ rows, ariaLabel }: { rows: { label: string; costTotal: numb
     chart.setOption(option as Parameters<typeof chart.setOption>[0]);
     const onResize = () => chart.resize();
     window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
+    ro?.observe(el);
     return () => {
       window.removeEventListener('resize', onResize);
+      ro?.disconnect();
       chart.dispose();
     };
   }, [option]);
