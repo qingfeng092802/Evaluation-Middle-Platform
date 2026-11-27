@@ -172,7 +172,7 @@ export function operatorBarOption(operators: OperatorDiffRow[], theme: ChartThem
       ...(theme.border !== undefined ? { borderColor: theme.border } : {}),
       textStyle: { color: theme.text },
     },
-    grid: { left: 20, right: 36, top: 16, bottom: 40, containLabel: true },
+    grid: { left: 20, right: 64, top: 12, bottom: 38, containLabel: true },
     xAxis: {
       type: 'value',
       min: 0,
@@ -194,6 +194,15 @@ export function operatorBarOption(operators: OperatorDiffRow[], theme: ChartThem
         data: operators.map((o) => o.baselineMean),
         itemStyle: { color: theme.baseline },
         barMaxWidth: 16,
+        barGap: '24%',
+        barCategoryGap: '36%',
+        label: {
+          show: true,
+          position: 'right',
+          color: theme.mutedText ?? theme.text,
+          formatter: (p: { value?: unknown }) =>
+            typeof p.value === 'number' ? p.value.toFixed(4) : '',
+        },
       },
       {
         type: 'bar',
@@ -201,6 +210,15 @@ export function operatorBarOption(operators: OperatorDiffRow[], theme: ChartThem
         data: operators.map((o) => o.currentMean),
         itemStyle: { color: theme.current },
         barMaxWidth: 16,
+        barGap: '24%',
+        barCategoryGap: '36%',
+        label: {
+          show: true,
+          position: 'right',
+          color: theme.text,
+          formatter: (p: { value?: unknown }) =>
+            typeof p.value === 'number' ? p.value.toFixed(4) : '',
+        },
       },
     ],
   };

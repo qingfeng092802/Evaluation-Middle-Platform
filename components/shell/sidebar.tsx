@@ -62,7 +62,7 @@ export function Sidebar({
       <div className="flex h-topbar shrink-0 items-center gap-2 border-b border-border px-3">
         <span
           aria-hidden="true"
-          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-primary/40 bg-primary/10"
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-primary/40 bg-primary/10 shadow-accent"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-primary" />
         </span>
@@ -73,7 +73,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onToggleCollapsed}
-            className="ml-auto inline-flex h-6 w-6 min-h-tap min-w-tap items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors duration-[120ms] hover:border-border hover:bg-muted hover:text-foreground"
+            className="ml-auto inline-flex h-6 w-6 min-h-tap min-w-tap items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors duration-150 ease-out hover:border-border hover:bg-muted hover:text-foreground"
             aria-label={collapsed ? '展开侧边导航' : '收起侧边导航'}
             aria-expanded={!collapsed}
           >
@@ -90,8 +90,8 @@ export function Sidebar({
         {sections.map((section) => (
           <div key={section.title} className="mb-3">
             {!collapsed ? (
-              // 分组标题：sentence case + font-medium + muted-foreground，不用 ALL-CAPS eyebrow（DESIGN §1.1）
-              <div className="px-3 pb-1 text-2xs font-medium text-muted-foreground">
+              // 分组标题：uppercase + tracking-wider 11-12px eyebrow
+              <div className="px-3 pb-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
                 {section.title}
               </div>
             ) : (
@@ -111,6 +111,16 @@ export function Sidebar({
           </div>
         ))}
       </nav>
+      <div className="mt-auto shrink-0 border-t border-border px-3 py-2 font-mono text-2xs text-subtle">
+        {collapsed ? (
+          <span title="SSE · snapshot_only">SSE</span>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <span>协议</span>
+            <span className="text-foreground">snapshot_only</span>
+          </div>
+        )}
+      </div>
     </aside>
   );
 }
@@ -156,9 +166,9 @@ function NavRow({
           aria-current={active ? 'page' : undefined}
           title={collapsed ? item.label : undefined}
           className={cn(
-            'flex h-8 items-center gap-2 border-l-2 px-3 text-sm transition-colors duration-[120ms]',
+            'flex h-8 items-center gap-2 border-l-2 px-3 text-sm transition-colors duration-150 ease-out',
             active
-              ? 'border-primary bg-muted font-medium text-foreground'
+              ? 'border-primary bg-primary/10 font-medium text-foreground'
               : 'border-transparent text-body hover:bg-muted/70 hover:text-foreground',
           )}
         >

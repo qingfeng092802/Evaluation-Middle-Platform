@@ -62,16 +62,16 @@ export function AppShell({
           <button
             type="button"
             aria-label="关闭导航"
-            className="fixed inset-0 bg-backdrop/75"
+            className="fixed inset-0 bg-backdrop/65 backdrop-blur-sm"
             onClick={() => setMobileNavOpen(false)}
           />
-          <div className="relative z-10 flex h-full w-sidebar flex-col border-r border-border bg-card shadow-overlay">
+          <div className="glass-surface relative z-10 flex h-full w-sidebar flex-col border-r shadow-overlay">
             <Sidebar
               sections={NAV_SECTIONS}
               {...(activeHref === undefined ? {} : { activeHref })}
               collapsed={false}
               onNavigate={() => setMobileNavOpen(false)}
-              className="min-h-0 flex-1 border-r-0"
+              className="min-h-0 flex-1 border-r-0 bg-transparent"
             />
             {mobileDrawerFooter !== undefined ? (
               <div className="shrink-0 border-t border-border p-3">{mobileDrawerFooter}</div>
@@ -113,6 +113,9 @@ export function AppShellWithTheme(props: {
       actions={
         <>
           {props.actions}
+          {props.actions !== undefined && props.actions !== null ? (
+            <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
+          ) : null}
           <div className="hidden shrink-0 items-center md:flex">
             <AuthUnlock />
           </div>

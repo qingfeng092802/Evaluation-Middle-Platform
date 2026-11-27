@@ -64,6 +64,8 @@ export default function TargetsPage(): React.ReactElement {
       {
         id: 'kind',
         header: '类型',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         cell: (t) => targetKindLabel(t.kind),
         sortValue: (t) => t.kind,
       },
@@ -76,12 +78,17 @@ export default function TargetsPage(): React.ReactElement {
       {
         id: 'version',
         header: '当前版本',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         numeric: true,
-        cell: (t) => currentVersionCell(t.currentVersionNo),        sortValue: (t) => t.currentVersionNo,
+        cell: (t) => currentVersionCell(t.currentVersionNo),
+        sortValue: (t) => t.currentVersionNo,
       },
       {
         id: 'updatedAt',
         header: '更新时间',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         numeric: true,
         cell: (t) => <span className="num-mono">{formatTimestamp(t.updatedAt)}</span>,
         sortValue: (t) => t.updatedAt,
@@ -89,6 +96,8 @@ export default function TargetsPage(): React.ReactElement {
       {
         id: 'actions',
         header: '操作',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         cell: (t) => (
           <span className="flex items-center gap-3">
             <button

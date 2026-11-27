@@ -30,6 +30,8 @@ export interface DataTableColumn<T> {
   readonly numeric?: boolean;
   /** 供屏幕阅读器与排序按钮用的额外说明。 */
   readonly srOnlyHeader?: string;
+  readonly headerClassName?: string;
+  readonly cellClassName?: string;
   /**
    * 可排序列的**取值函数**。
    *
@@ -115,7 +117,7 @@ export function DataTable<T>({
     //     且穿透 overflow:hidden/clip 三层裁剪。相对锚定后 span 收进容器内部滚动区。
     <div
       className={cn(
-        'relative w-full max-w-full overflow-x-auto rounded-md border border-border bg-card shadow-card',
+        'relative w-full max-w-full overflow-x-auto rounded-lg border border-border bg-card shadow-card',
         className,
       )}
       aria-busy={refreshing}
@@ -137,7 +139,7 @@ export function DataTable<T>({
               return (
                 <TableHeaderCell
                   key={header.id}
-                  className={cn(numeric && 'text-right num')}
+                  className={cn(numeric && 'text-right num', col?.headerClassName)}
                   aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'}
                 >
                   {sortable ? (
@@ -193,7 +195,10 @@ export function DataTable<T>({
               {row.getVisibleCells().map((cell, i) => {
                 const numeric = columns[i]?.numeric === true;
                 return (
-                  <TableCell key={cell.id} className={cn(numeric && 'text-right num')}>
+                  <TableCell
+                    key={cell.id}
+                    className={cn(numeric && 'text-right num', columns[i]?.cellClassName)}
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 );

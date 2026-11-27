@@ -8,6 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { Badge } from '@/components/ui/badge';
 import { MetricDeltaBadge } from '@/components/ui/metric-delta-badge';
 import { Kbd } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -223,7 +224,7 @@ export function CaseDiffSheet({
         </SheetHeader>
         {row !== null ? (
           <Tabs defaultValue="split" className="flex min-h-0 flex-1 flex-col">
-            <TabsList className="mx-4 mt-3 shrink-0" aria-label="Diff 视图切换">
+            <TabsList className="mx-4 mt-3 w-fit shrink-0 self-start" aria-label="Diff 视图切换">
               <TabsTrigger value="split">并排对比</TabsTrigger>
               <TabsTrigger value="unified">行内对比</TabsTrigger>
             </TabsList>
@@ -237,7 +238,7 @@ export function CaseDiffSheet({
                       </span>
                       <span>基线输出</span>
                     </div>
-                    <ScrollArea className="h-[420px] rounded-md border border-border bg-muted/40">
+                    <ScrollArea className="min-h-[160px] max-h-[420px] rounded-md border border-border bg-muted/40">
                       {row.baselineOutputText === null ? (
                         <EmptyPane text="暂无基线，仅显示本次输出" />
                       ) : (
@@ -252,7 +253,7 @@ export function CaseDiffSheet({
                       </span>
                       <span>当前输出</span>
                     </div>
-                    <ScrollArea className="h-[420px] rounded-md border border-border bg-muted/40">
+                    <ScrollArea className="min-h-[160px] max-h-[420px] rounded-md border border-border bg-muted/40">
                       {row.currentOutputText === null ? (
                         <EmptyPane text="本条当前侧无输出" />
                       ) : (
@@ -267,7 +268,7 @@ export function CaseDiffSheet({
                   <span>行内对比（− 基线 / + 当前）</span>
                 </div>
                 <ScrollArea
-                  className="h-[440px] rounded-md border border-border bg-muted/40"
+                  className="min-h-[160px] max-h-[420px] rounded-md border border-border bg-muted/40"
                   data-testid="diff-unified"
                 >
                   {unified.map((r, i) => (
@@ -275,26 +276,29 @@ export function CaseDiffSheet({
                   ))}
                 </ScrollArea>
               </TabsContent>
-              {/* 逐算子 Δ（PG-08 行数据的 operators；检索切片 / 裁判评语 Accordion 依赖
-                  CaseDiffRow 未携带的数据，本批不做） */}
               <div className="mt-3 rounded-sm border border-border">
                 <div className="border-b border-border px-2 py-1.5 text-2xs text-muted-foreground">
                   逐算子 Δ
                 </div>
-                {row.operators.map((o) => (
-                  <div
-                    key={o.evaluatorKey}
-                    className="flex items-center justify-between px-2 py-1 text-xs"
-                  >
-                    <span>{o.evaluatorKey}</span>
-                    <span className="num text-muted-foreground">
-                      {o.baselineScore === null || o.currentScore === null
-                        ? '不可比'
-                        : `${formatScore(o.baselineScore)} → ${formatScore(o.currentScore)}`}
-                    </span>
-                    <span className="text-2xs">{o.verdict}</span>
-                  </div>
-                ))}
+                {row.operators.map((o) => {
+                  const meta = VERDICT_BADGE[o.verdict];
+                  return (
+                    <div
+                      key={o.evaluatorKey}
+                      className="flex items-center justify-between gap-2 border-b border-border px-2 py-1.5 text-xs last:border-0"
+                    >
+                      <span className="font-mono text-2xs text-foreground">{o.evaluatorKey}</span>
+                      <span className="num text-muted-foreground">
+                        {o.baselineScore === null || o.currentScore === null
+                          ? '不可比'
+                          : `${formatScore(o.baselineScore)} → ${formatScore(o.currentScore)}`}
+                      </span>
+                      <Badge variant={meta?.variant ?? 'outline'}>
+                        {meta?.label ?? o.verdict}
+                      </Badge>
+                    </div>
+                  );
+                })}
               </div>
             </SheetBody>
           </Tabs>
@@ -303,3 +307,12 @@ export function CaseDiffSheet({
     </Sheet>
   );
 }
+
+const VERDICT_BADGE: Readonly<
+  Record<string, { label: string; variant: 'pass' | 'fail' | 'muted' | 'outline' }>
+> = {
+  IMPROVED: { label: '改善', variant: 'pass' },
+  REGRESSED: { label: '退化', variant: 'fail' },
+  UNCHANGED: { label: '持平', variant: 'muted' },
+  NOT_COMPARABLE: { label: '不可比', variant: 'outline' },
+};

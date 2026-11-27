@@ -11,8 +11,10 @@ import * as React from 'react';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/700.css';
 
 import './globals.css';
 import { THEME_BOOT_SCRIPT } from '@/lib/ui/theme';
@@ -45,9 +47,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>): React.ReactElement {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN" className="dark" suppressHydrationWarning>
       <head>
-        {/* 首帧前执行：深色用户不会先闪一帧白（源码与测试见 lib/ui/theme.ts）。 */}
+        {/* 首帧前执行：Dark Console 默认，显式选浅色时在首绘前摘除 dark（源码与测试见 lib/ui/theme.ts）。 */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>{children}</body>

@@ -26,10 +26,10 @@ export function RunTelemetryStrip({
       <section
         role="region"
         aria-label="运行遥测摘要"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[86px] w-full rounded-md border border-border" />
+          <Skeleton key={i} className="h-[96px] w-full rounded-lg border border-border" />
         ))}
       </section>
     );
@@ -73,76 +73,79 @@ export function RunTelemetryStrip({
     <section
       role="region"
       aria-label="运行遥测摘要"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-3 lg:grid-cols-4"
     >
-      <div className="telemetry-top-accent rounded-md border border-border bg-card px-3.5 py-2.5 shadow-card">
-        <div className="flex items-center justify-between text-2xs text-subtle">
+      <div className="flex flex-col rounded-lg border border-border bg-card px-3.5 py-2.5 shadow-card">
+        <div className="flex items-center justify-between text-2xs uppercase tracking-wider text-subtle">
           <span>本页运行批次</span>
           <span className="num-mono">#01</span>
         </div>
-        <div className="mt-1 flex items-baseline gap-2">
-          <span className="num-mono text-lg font-semibold leading-tight text-foreground">
-            {runs.length}
-          </span>
-          <span className="num text-2xs text-muted-foreground">
-            完成 {completedCount} · 异常 {abnormalCount}
-          </span>
+        <div className="num-mono mt-1.5 text-2xl font-bold leading-tight tracking-tight text-foreground">
+          {runs.length}
+        </div>
+        <div className="num mt-2 min-h-[20px] truncate text-2xs text-muted-foreground">
+          完成 {completedCount} / 异常 {abnormalCount}
         </div>
       </div>
 
-      <div className="telemetry-top-accent rounded-md border border-border bg-card px-3.5 py-2.5 shadow-card">
-        <div className="flex items-center justify-between text-2xs text-subtle">
+      <div className="telemetry-top-accent flex flex-col rounded-lg border border-border bg-card px-3.5 py-2.5 shadow-card">
+        <div className="flex items-center justify-between text-2xs uppercase tracking-wider text-subtle">
           <span>本页平均得分</span>
           <span className="num-mono">#02</span>
         </div>
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <span className="num-mono text-lg font-semibold leading-tight text-foreground">
-            {avgScore === null ? '—' : formatScore(avgScore)}
-          </span>
-          <ScoreBar value={avgScore} tone={scoreTone} />
+        <div className="num-mono mt-1.5 text-2xl font-bold leading-tight tracking-tight text-foreground">
+          {avgScore === null ? '—' : formatScore(avgScore)}
         </div>
-        <div className="num mt-0.5 text-2xs text-muted-foreground">
-          {scoreCount > 0 ? `${String(scoreCount)} 条已评分样本` : '暂无评分结果'}
+        <div className="mt-2 flex min-h-[20px] items-center justify-between gap-2">
+          <ScoreBar value={avgScore} tone={scoreTone} />
+          <span className="num truncate text-2xs text-muted-foreground">
+            {scoreCount > 0 ? `${String(scoreCount)} 条有效` : '暂无评分'}
+          </span>
         </div>
       </div>
 
-      <div className="telemetry-top-accent rounded-md border border-border bg-card px-3.5 py-2.5 shadow-card">
-        <div className="flex items-center justify-between text-2xs text-subtle">
+      <div
+        className={[
+          'flex flex-col rounded-lg border border-border bg-card px-3.5 py-2.5 shadow-card',
+          runningCount > 0 ? 'border-t-2 border-t-eval-running-mark' : '',
+        ]
+          .join(' ')
+          .trim()}
+      >
+        <div className="flex items-center justify-between text-2xs uppercase tracking-wider text-subtle">
           <span>实时执行通道</span>
           <span className="num-mono">#03</span>
         </div>
-        <div className="mt-1 flex items-center gap-2">
+        <div className="mt-1.5 flex items-center gap-2">
           <span
             aria-hidden="true"
             className={
               runningCount > 0
-                ? 'h-2 w-2 shrink-0 rounded-full bg-eval-running-mark animate-eval-pulse motion-reduce:animate-none'
+                ? 'h-2 w-2 shrink-0 rounded-full bg-eval-running-mark shadow-accent animate-eval-pulse motion-reduce:animate-none'
                 : activeCount > 0
                   ? 'h-2 w-2 shrink-0 rounded-full bg-eval-warn-mark'
                   : 'h-2 w-2 shrink-0 rounded-full bg-chart-axis'
             }
           />
-          <span className="num-mono text-lg font-semibold leading-tight text-foreground">
+          <span className="num-mono text-2xl font-bold leading-tight tracking-tight text-foreground">
             {activeCount}
           </span>
-          <span className="num text-2xs text-muted-foreground">
-            运行中 {runningCount} · 待调度 {pendingCount}
-          </span>
+        </div>
+        <div className="num mt-2 min-h-[20px] truncate text-2xs text-muted-foreground">
+          运行中 {runningCount} / 待调度 {pendingCount}
         </div>
       </div>
 
-      <div className="telemetry-top-accent rounded-md border border-border bg-card px-3.5 py-2.5 shadow-card">
-        <div className="flex items-center justify-between text-2xs text-subtle">
+      <div className="flex flex-col rounded-lg border border-border bg-card px-3.5 py-2.5 shadow-card">
+        <div className="flex items-center justify-between text-2xs uppercase tracking-wider text-subtle">
           <span>本页 Token 成本</span>
           <span className="num-mono">#04</span>
         </div>
-        <div className="mt-1 flex items-baseline justify-between gap-2">
-          <span className="num-mono text-lg font-semibold leading-tight text-foreground">
-            {formatCost(costSum, 'total')}
-          </span>
-          <span className="num text-2xs text-muted-foreground">
-            {formatTokens(tokensSum)} tok
-          </span>
+        <div className="num-mono mt-1.5 text-2xl font-bold leading-tight tracking-tight text-foreground">
+          {formatCost(costSum, 'total')}
+        </div>
+        <div className="num mt-2 min-h-[20px] truncate text-2xs text-muted-foreground">
+          {formatTokens(tokensSum)} tok
         </div>
       </div>
     </section>

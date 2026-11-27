@@ -66,7 +66,7 @@ export function ledgerBarOption(
 ): Record<string, unknown> {
   const top = rows.slice(0, 12);
   return {
-    grid: { left: 16, right: 44, top: 12, bottom: 8, containLabel: true },
+    grid: { left: 16, right: 80, top: 12, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'item',
       ...(theme.cardBg !== undefined ? { backgroundColor: theme.cardBg } : {}),
@@ -92,6 +92,13 @@ export function ledgerBarOption(
         data: top.map((r) => r.costTotal),
         itemStyle: { color: theme.current },
         barMaxWidth: 18,
+        label: {
+          show: true,
+          position: 'right',
+          color: theme.text,
+          formatter: (p: { value?: unknown }) =>
+            typeof p.value === 'number' ? `¥${p.value.toFixed(4)}` : '',
+        },
       },
     ],
   };

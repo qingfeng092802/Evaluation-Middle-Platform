@@ -34,15 +34,8 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
   {
     id: 'name',
     header: '评测名称',
-    /**
-     * `max-w-[22rem]` 不能省：表格是 `table-layout: auto`，单元格宽度由内容撑开，
-     * 里面的 `.truncate` 没有宽度上限就永远不会出现省略号，反而把整行顶出横向滚动
-     * （1440px 视口实测：1189px 表格挤进 1172px 容器，最后一列「操作」被切掉）。
-     * 给名称列一个上限，两条 `truncate` 才真的截断，其余列自然回到内容宽度。
-     * 两个 `title` 是 `DESIGN.md` §6.1「超长文本：单行 truncate + title 全文」的要求。
-     */
     cell: (r) => (
-      <div className="min-w-0 max-w-[17rem]">
+      <div className="min-w-0 max-w-[20rem]">
         <div className="truncate font-medium text-foreground" title={r.name}>
           {r.name}
         </div>
@@ -59,6 +52,8 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
   {
     id: 'status',
     header: '状态',
+    headerClassName: 'w-px',
+    cellClassName: 'w-px',
     cell: (r) => <StatusBadge status={r.status} />,
     sortValue: (r) => r.status,
   },
@@ -66,6 +61,8 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
     id: 'score',
     header: '综合得分',
     numeric: true,
+    headerClassName: 'w-px',
+    cellClassName: 'w-px',
     cell: (r) => {
       const val = r.status === 'FAILED' ? null : r.metrics.scoreOverall;
       const tone =
@@ -83,6 +80,8 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
     id: 'duration',
     header: '耗时',
     numeric: true,
+    headerClassName: 'w-px',
+    cellClassName: 'w-px',
     cell: (r) => runDurationLabel(r),
     sortValue: (r) =>
       r.startedAt === null || r.finishedAt === null
@@ -93,12 +92,16 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
     id: 'cost',
     header: 'Token 成本',
     numeric: true,
+    headerClassName: 'w-px',
+    cellClassName: 'w-px',
     cell: (r) => runCostLabel(r),
     sortValue: (r) => r.metrics.costTotal,
   },
   {
     id: 'createdBy',
     header: '发起人',
+    headerClassName: 'w-px',
+    cellClassName: 'w-px',
     cell: (r) => <span className="text-body">{r.createdBy}</span>,
     sortValue: (r) => r.createdBy,
   },
@@ -106,26 +109,23 @@ export const runsTableColumns: readonly DataTableColumn<EvalRun>[] = [
     id: 'createdAt',
     header: '发起时间',
     numeric: true,
+    headerClassName: 'w-px',
+    cellClassName: 'w-px',
     cell: (r) => <span className="num-mono text-subtle">{formatTimestamp(r.createdAt)}</span>,
     sortValue: (r) => r.createdAt,
   },
   {
-    /**
-     * 准出门禁：M1 恒为「未评估」（`SPEC-M1` §6.5 `T-2`）。
-     *
-     * **不接受行数据、不给 `sortValue`**：
-     *  - 不接受行数据 —— 一旦这里能读到 `r.status` / `r.metrics`，
-     *    「顺手推一个准出」的门就开了，而 `gate_evaluations` 在 M1 是空表，
-     *    任何推导出来的裁决都是编的；
-     *  - 不给 `sortValue` —— 整列同值，排序点了不会有反应，可点而无反应比不可点更糟。
-     */
     id: 'gate',
     header: '准出门禁',
+    headerClassName: 'w-px',
+    cellClassName: 'w-px',
     cell: () => <GateBadge />,
   },
   {
     id: 'actions',
     header: '操作',
+    headerClassName: 'w-px',
+    cellClassName: 'w-px',
     cell: (r) => (
       <Link
         href={`/runs/${r.id}`}

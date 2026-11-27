@@ -73,7 +73,7 @@ export function AuthUnlock(): React.ReactElement {
             void onLock();
           }}
           disabled={busy}
-          className="min-h-tap h-7 rounded-sm border border-border bg-card px-2 text-xs text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground disabled:opacity-50"
+          className="min-h-tap h-7 rounded-sm border border-border bg-card px-2 text-xs text-muted-foreground transition-colors duration-150 ease-out hover:bg-muted hover:text-foreground disabled:opacity-50"
         >
           锁定
         </button>
@@ -101,13 +101,13 @@ export function AuthUnlock(): React.ReactElement {
           placeholder="输入 Key 解锁"
           aria-label="API Key"
           autoComplete="off"
-          className="h-7 w-24 rounded-sm border border-input bg-card px-2 font-mono text-xs text-foreground placeholder:font-sans placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:w-32"
+          className="h-7 w-24 rounded-sm border border-input bg-card px-2 font-mono text-xs text-foreground placeholder:font-sans placeholder:text-muted-foreground sm:w-32"
         />
       </label>
       <button
         type="submit"
         disabled={busy || keyInput.trim() === ''}
-        className="min-h-tap h-7 rounded-sm border border-border bg-card px-2 text-xs text-foreground shadow-card transition-colors duration-[120ms] hover:bg-muted disabled:opacity-50"
+        className="min-h-tap h-7 rounded-sm border border-border bg-card px-2 text-xs text-foreground shadow-card transition-colors duration-150 ease-out hover:bg-muted disabled:opacity-50"
       >
         解锁
       </button>

@@ -55,6 +55,10 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        glass: {
+          DEFAULT: 'hsl(var(--glass))',
+          border: 'hsl(var(--glass-border))',
+        },
         backdrop: 'hsl(var(--backdrop))',
         eval: {
           pass: {
@@ -100,11 +104,12 @@ export default {
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        sm: '4px',
       },
       boxShadow: {
         card: 'var(--shadow-card)',
         overlay: 'var(--shadow-overlay)',
+        accent: 'var(--shadow-accent)',
       },
       fontSize: {
         '2xs': ['11px', '16px'],
@@ -144,9 +149,14 @@ export default {
           '0%, 100%': { opacity: '1', transform: 'scale(1)' },
           '50%': { opacity: '0.45', transform: 'scale(0.82)' },
         },
+        'eval-scan': {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(300%)' },
+        },
       },
       animation: {
         'eval-pulse': 'eval-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'eval-scan': 'eval-scan 2.2s ease-out infinite',
       },
       transitionTimingFunction: {
         // Sheet 滑入用（`DESIGN.md` §6.2）

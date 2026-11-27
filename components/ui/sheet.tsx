@@ -28,7 +28,7 @@ export const SheetContent = React.forwardRef<
   <DialogPrimitive.Portal>
     <DialogPrimitive.Overlay
       className={cn(
-        'fixed inset-0 z-50 bg-backdrop/65',
+        'fixed inset-0 z-50 bg-backdrop/60 backdrop-blur-sm',
         'data-[state=open]:animate-in data-[state=closed]:animate-out',
         'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
       )}
@@ -36,7 +36,7 @@ export const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed inset-y-0 right-0 z-50 flex h-full flex-col border-l border-border bg-card shadow-overlay',
+        'glass-surface fixed inset-y-0 right-0 z-50 flex h-full flex-col border-l shadow-overlay sm:rounded-l-lg',
         'w-full sm:w-[720px]',
         width === 'wide' ? 'sm:w-[760px]' : 'sm:w-[680px]',
         'data-[state=open]:animate-in data-[state=closed]:animate-out',
@@ -50,7 +50,7 @@ export const SheetContent = React.forwardRef<
       <DialogPrimitive.Close
         className={cn(
           'absolute right-3 top-3 inline-flex h-8 w-8 min-h-tap min-w-tap items-center justify-center',
-          'rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+          'rounded-md text-muted-foreground transition-colors duration-150 ease-out hover:bg-muted hover:text-foreground',
         )}
         aria-label="关闭"
       >

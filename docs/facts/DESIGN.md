@@ -32,12 +32,12 @@
 
 | AI 生成设计的典型特征 | 本项目的处置 |
 |---|---|
-| 大圆角（12–16px）+ 层叠柔和投影 | `--radius: 6px`；信息面板默认 1px `--border`；可交互表面允许极克制 `--shadow-card`；画布允许 `globals.css` 纯 SVG 点阵 `.bg-telemetry-grid`（严禁渐变与 `backdrop-blur`） |
-| 紫蓝渐变背景 / 霓虹光晕 | **全局禁令**（§7 Linter 拦截） |
-| 每个卡片统一圆角、统一 `rgba(0,0,0,.1)` 投影 | 用**层级**而非阴影表达关系：页面（无表面）→ 卡片（1px 边框）→ 抽屉（边框 + 一层阴影） |
-| 标题上方 ALL-CAPS 小字 eyebrow | **禁止**。表头与分组标题用 sentence case + `font-medium` + `--muted-foreground` |
+| 大圆角（12–16px）+ 层叠柔和投影 | `--radius: 10px`（卡片 `rounded-lg` = 10px、控件 `rounded-md` = 8px、徽章 `rounded-sm` = 4px）；信息面板默认 1px `--border` 实底卡片；仅浮层（Sheet/移动抽屉）与空态卡片启用 `.glass-surface`；画布 `.bg-telemetry-grid` 不得透现于表格或图表下方 |
+| 紫蓝渐变背景 / 霓虹光晕 | **全局禁令**（§7 Linter 拦截 `.tsx` 与非豁免 `.css`）；全仓唯一多色渐变为 `globals.css` 的 `.bg-score-gradient`（`0–1` 评分条红→黄→绿）；Accent 元素可带极轻 `--shadow-accent` 外光晕 |
+| 每个卡片统一圆角、统一 `rgba(0,0,0,.1)` 投影 | 用**层级**而非阴影表达关系：页面（深黑画布）→ 卡片（实底 1px 边框）→ 浮层（`.glass-surface` 半透明磨砂 + 发丝边框 + `--shadow-overlay`） |
+| 大标题 ALL-CAPS 小字 eyebrow | 大标题保持 sentence case；仅 11–12px 区块 eyebrow 与表头使用 `uppercase tracking-wider` |
 | `A · B · C` 中点连接、`WORD — fragment` 破折号、链接尾缀 `→` | **禁止**（`frontend-design` 点名的 AI 生成设计 tell） |
-| 每个 section 都 fade-and-slide-up 入场 | **禁止**。全站只保留**两处**编排动效：Sheet 滑入、`eval-running` 呼吸脉冲。其余动效仅响应用户操作（hover / focus / 展开） |
+| 每个 section 都 fade-and-slide-up 入场 | **禁止**。全站只保留必要微动效：Sheet 滑入、`eval-running` 呼吸脉冲、运行中条细扫描线（`eval-scan`）。其余动效仅响应用户操作（hover / focus / 展开 150–200ms `ease-out`） |
 
 ### 1.2 布局骨架
 
@@ -102,7 +102,7 @@
 | `--ring` | `193 92% 30%` | `#067493` | `:focus-visible` 焦点环 |
 | `--primary` | `193 92% 30%` | `#067493` | 品牌 / 主操作（Lab Light 降明度信号青） |
 | `--primary-foreground` | `0 0% 100%` | `#FFFFFF` | 主操作按钮文字 |
-| `--radius` | `6px` | — | 全局圆角 |
+| `--radius` | `10px` | — | 全局圆角（`lg: 10px / md: 8px / sm: 4px`） |
 
 <a id="2-2-1"></a>
 #### 2.2.1 `--foreground-subtle` 说明（2026-11-10 新增，2026-11-27 校准）
@@ -142,19 +142,21 @@
 
 | Token | 深色值 | hex |
 |---|---|---|
-| `--background` | `222 18% 4%` | `#08090C` |
+| `--background` | `223 24% 6%` | `#0B0D12` |
 | `--foreground` | `210 20% 96%` | `#F3F5F7` |
-| `--card` | `220 15% 7%` | `#0F1115` |
+| `--card` | `222 20% 9%` | `#12151C` |
 | `--card-foreground` | `210 20% 96%` | `#F3F5F7` |
-| `--muted` | `220 13% 11%` | `#181B20` |
-| `--muted-foreground` | `216 10% 60%` | `#8F97A3` |
-| `--body-foreground` | `216 12% 75%` | `#B8BEC7` |
-| `--foreground-subtle` | `216 10% 62%` | `#949CA8` |
-| `--border` | `218 12% 17%` | `#262A31` |
-| `--input` | `218 12% 23%` | `#343942` |
-| `--ring` | `188 92% 48%` | `#0ACDEB` |
-| `--primary` | `188 92% 48%` | `#0ACDEB` |
-| `--primary-foreground` | `222 18% 4%` | `#08090C` |
+| `--muted` | `220 17% 13%` | `#1B1F27` |
+| `--muted-foreground` | `216 11% 60%` | `#8E97A6` |
+| `--body-foreground` | `216 14% 78%` | `#BFC6D2` |
+| `--foreground-subtle` | `216 12% 64%` | `#98A1B0` |
+| `--border` | `218 16% 18%` | `#272D35` |
+| `--input` | `218 16% 24%` | `#333B47` |
+| `--ring` | `188 86% 53%` | `#22D3EE` |
+| `--primary` | `188 86% 53%` | `#22D3EE` |
+| `--primary-foreground` | `223 24% 6%` | `#0B0D12` |
+| `--glass` | `222 20% 9%` | `#12151C`（浮层配合 `/0.65`） |
+| `--glass-border` | `0 0% 100%` | `#FFFFFF`（浮层配合 `/0.15`） |
 | `--eval-pass-fg` | `156 76% 52%` | `#28E297` |
 | `--eval-pass-bg` | `160 44% 10%` | `#0E251D` |
 | `--eval-pass-border` | `158 48% 22%` | — |
@@ -240,7 +242,9 @@
     --ring: 193 92% 30%;
     --primary: 193 92% 30%;
     --primary-foreground: 0 0% 100%;
-    --radius: 6px;
+    --radius: 10px;
+    --glass: 0 0% 100%;
+    --glass-border: 214 14% 80%;
 
     --eval-pass-fg: 158 84% 25%;
     --eval-pass-bg: 154 52% 95%;
@@ -275,24 +279,27 @@
 
     --shadow-card: 0 1px 2px rgb(14 17 21 / 0.04);
     --shadow-overlay: 0 8px 24px rgb(14 17 21 / 0.10);
+    --shadow-accent: 0 0 10px rgb(6 116 147 / 0.16);
     --backdrop: 220 20% 7%;
   }
 
   .dark {
     color-scheme: dark;
-    --background: 222 18% 4%;
+    --background: 223 24% 6%;
     --foreground: 210 20% 96%;
-    --body-foreground: 216 12% 75%;
-    --foreground-subtle: 216 10% 62%;
-    --card: 220 15% 7%;
+    --body-foreground: 216 14% 78%;
+    --foreground-subtle: 216 12% 64%;
+    --card: 222 20% 9%;
     --card-foreground: 210 20% 96%;
-    --muted: 220 13% 11%;
-    --muted-foreground: 216 10% 60%;
-    --border: 218 12% 17%;
-    --input: 218 12% 23%;
-    --ring: 188 92% 48%;
-    --primary: 188 92% 48%;
-    --primary-foreground: 222 18% 4%;
+    --muted: 220 17% 13%;
+    --muted-foreground: 216 11% 60%;
+    --border: 218 16% 18%;
+    --input: 218 16% 24%;
+    --ring: 188 86% 53%;
+    --primary: 188 86% 53%;
+    --primary-foreground: 223 24% 6%;
+    --glass: 222 20% 9%;
+    --glass-border: 0 0% 100%;
 
     --eval-pass-fg: 156 76% 52%;
     --eval-pass-bg: 160 44% 10%;
@@ -306,28 +313,29 @@
     --eval-warn-bg: 34 46% 10%;
     --eval-warn-border: 36 52% 23%;
     --eval-warn-mark: 40 96% 58%;
-    --eval-running-fg: 188 92% 56%;
+    --eval-running-fg: 188 86% 58%;
     --eval-running-bg: 192 50% 11%;
     --eval-running-border: 190 56% 24%;
-    --eval-running-mark: 188 92% 56%;
+    --eval-running-mark: 188 86% 53%;
 
     --diff-del-fg: 352 94% 80%;
     --diff-del-bg: 350 46% 12%;
     --diff-add-fg: 148 74% 72%;
     --diff-add-bg: 152 44% 10%;
 
-    --chart-1: 188 92% 48%;
+    --chart-1: 188 86% 53%;
     --chart-2: 22 86% 58%;
     --chart-3: 156 76% 52%;
     --chart-4: 40 96% 58%;
     --chart-5: 336 74% 66%;
     --chart-baseline: 216 10% 60%;
-    --chart-grid: 218 12% 16%;
-    --chart-axis: 218 12% 28%;
+    --chart-grid: 218 16% 15%;
+    --chart-axis: 218 14% 28%;
 
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28);
-    --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.45);
-    --backdrop: 222 18% 4%;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.32);
+    --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.50);
+    --shadow-accent: 0 0 12px rgb(34 211 238 / 0.22);
+    --backdrop: 223 24% 6%;
   }
 
   * { @apply border-border; }
@@ -393,8 +401,8 @@ export default {
           axis: 'hsl(var(--chart-axis))',
         },
       },
-      borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
-      boxShadow: { card: 'var(--shadow-card)', overlay: 'var(--shadow-overlay)' },
+      borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: '4px' },
+      boxShadow: { card: 'var(--shadow-card)', overlay: 'var(--shadow-overlay)', accent: 'var(--shadow-accent)' },
       fontSize: {
         '2xs': ['11px', '16px'],
         xs: ['12px', '18px'],
@@ -406,8 +414,15 @@ export default {
           '0%, 100%': { opacity: '1', transform: 'scale(1)' },
           '50%': { opacity: '0.45', transform: 'scale(0.82)' },
         },
+        'eval-scan': {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(300%)' },
+        },
       },
-      animation: { 'eval-pulse': 'eval-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite' },
+      animation: {
+        'eval-pulse': 'eval-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'eval-scan': 'eval-scan 2.2s ease-out infinite',
+      },
     },
   },
   plugins: [require('tailwindcss-animate')],
@@ -666,7 +681,8 @@ export default {
 |---|---|---|---|
 | Sheet 滑入/滑出 | `PG-04` | 300ms `cubic-bezier(0.32, 0.72, 0, 1)` | `prefers-reduced-motion` → 直接显示 |
 | `eval-running` 呼吸脉冲 | 8px 圆点 | 1.6s 无限 | `prefers-reduced-motion` → 静态 |
-| hover / focus 过渡 | 通用 | 120ms `ease-out` | — |
+| hover / focus 过渡 | 通用 | 150ms `ease-out` | `prefers-reduced-motion` → 归零 |
+| Live 运行扫描线 | 进度条 | 2.2s `ease-out` 仅 `live` | `prefers-reduced-motion` → 隐藏 |
 | Accordion 展开 | `PG-04` 底部 | 200ms | — |
 
 **明令禁止**：入场 fade-and-slide、滚动视差、渐变描边流动、数字滚动计数（count-up）。数字滚动会让 `tabular-nums` 失去意义并制造读数误差。
@@ -687,7 +703,7 @@ export default {
 
 | 编号 | 禁令 |
 |---|---|
-| **AS-1** | **严禁**出现大面积紫粉 / 蓝紫霓虹渐变背景、光晕、玻璃拟态模糊层。 |
+| **AS-1** | **严禁**出现大面积紫粉 / 蓝紫霓虹渐变背景、大面积表面光晕、以及内容承担区（表格/图表/指标卡）上的玻璃拟态模糊层；仅允许浮层/空态使用 `.glass-surface` 及 `globals.css` 内唯一语义分值渐变 `.bg-score-gradient`。 |
 | **AS-2** | **严禁**在 `.tsx` / `.jsx` / `.css`（`globals.css` 除外）中硬编码裸 `#hex`、`rgb()`/`hsl()` 字面量或内联 `style={{ color: … }}`。所有颜色必须引用 `DESIGN.md` §2 的语义 Token。 |
 | **AS-3** | **严禁**省略三态：任何数据表格必须有真实空状态、Skeleton 骨架、超长文本截断 + 复制。 |
 
@@ -765,3 +781,4 @@ export default {
 | 2026-11-07 | 建立本文件 | 阶段 03 定稿。五部分：视觉基调与布局 / 色彩语义 Token（浅色 + 深色）/ 字体与 `tabular-nums` 铁律 / 三个评测专用组件 / 反 AI 塑料感禁令与 Linter Gate。附图表规范、交互三态、无障碍基线、文案规范、待核验清单。 |
 | 2026-11-07 | **四项拍板落库** | ① `eval-*` 系列拆 `fg`/`bg`/`mark` 三档：需求方选定的 600 级色号全部保留为 `mark`，文字改用 700–800 级（`#059669`→`#047857` 等 4 处），以修复实测不达 WCAG AA 的问题（原值 3.58 / 4.41 / 3.07 / 4.10）。② Tailwind **v3.4** + `tailwind.config.ts`（非 v4 CSS-first）。③ `Inter` + `JetBrains Mono` **本地打包**（`next/font/local` 或 `@fontsource`）。④ **`tabular-nums` 全局强制含指标卡**，理由为 SSE 实时值跳动会导致宽度抖动；此处对 `dataviz` 技能「大号独立数字用比例数字」的建议作**知情偏离**，理由已写入 §3.2。 |
 | 2026-11-27 | **Phase A v2 精密遥测视觉升级** | ① 双主题升级为 Flagship Dark Telemetry（Obsidian `#08090C` + Signal Cyan `188 92% 48%`）与 Lab Light（高通透实验室白 + 降明度信号青 `193 92% 30%`），50/50 组对比度全部通过 WCAG 2.2 AA。② `eval-*` 补全 `--eval-*-border` 1px 语义描边与 `--shadow-card`、`globals.css` 纯 SVG `.bg-telemetry-grid`、`.telemetry-top-accent`、`.scroll-pt-sticky`、`.wrap-anywhere`。③ 新增 `<ScoreBar />`、`<DivergenceBar />`、`<SegmentedControl />`、`<Kbd />`、`<RunTelemetryStrip />`（R-3 纳入）、`<RunPipelineRail />`。 |
+| 2026-11-27 | **Dark Console Retheme（ui-ux-pro-max 规范对齐）** | ① 默认主题切为 Dark Console（`#0B0D12` 画布 / `#12151C` 卡片 / `#22D3EE` 单一青色强调 / 仅保留 Light 次级切换）；`--radius: 10px`、`@fontsource/*/700` 与 `150ms ease-out` 统一。② 在 `globals.css` 增 `--glass` / `--glass-border`（`.glass-surface` 仅用于 Sheet / 移动抽屉 / 空态，内容表与指标卡严格实底）与 `--shadow-accent` 微外光晕。③ `ScoreBar` 接入唯一 `.bg-score-gradient`（red → warn → pass）与 `LiveRunProgressBar` `eval-scan` 微扫描线。 |

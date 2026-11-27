@@ -173,7 +173,10 @@ function ComparePageBody({
       <CompareBanner tone={banner.tone} text={banner.text} />
 
       {/* 黏性双通道对照头（[BASE] 基线 vs [CAND] 当前） */}
-      <div className="sticky top-0 z-20 grid grid-cols-1 gap-3 rounded-md border border-border bg-card p-3 shadow-card md:grid-cols-2">
+      <div
+        data-testid="compare-sticky-header"
+        className="sticky -top-4 z-20 -mx-4 grid grid-cols-1 gap-3 border-b border-border bg-background px-4 pb-3 pt-4 shadow-card md:grid-cols-2 lg:-mx-6 lg:px-6"
+      >
         <RunIdentityCard channel="[BASE]" role="基线" run={data.baselineRun} />
         <RunIdentityCard channel="[CAND]" role="当前" run={data.currentRun} accent />
       </div>
@@ -183,10 +186,10 @@ function ComparePageBody({
         {summary.map((s) => (
           <div
             key={s.label}
-            className="rounded-md border border-border bg-card px-3 py-2 shadow-card"
+            className="rounded-lg border border-border bg-card px-3 py-2 shadow-card"
           >
-            <div className="text-2xs text-subtle">{s.label}</div>
-            <div className="num-mono mt-0.5 text-base font-semibold text-foreground">
+            <div className="text-2xs uppercase tracking-wider text-subtle">{s.label}</div>
+            <div className="num-mono mt-0.5 text-base font-bold tracking-tight text-foreground">
               {s.value}
             </div>
           </div>
@@ -219,9 +222,10 @@ function ComparePageBody({
           />
         </div>
         {operatorView === 'chart' ? (
-          <div className="rounded-md border border-border bg-card p-4 shadow-card">
+          <div className="rounded-lg border border-border bg-card p-4 shadow-card">
             <OperatorRadar
               option={chartOptionMemo}
+              {...(useBarFallback && data.operators.length <= 2 ? { className: 'h-[190px]' } : {})}
               ariaLabel="算子得分对比图：基线与当前两系列；数值见表格视图"
             />
           </div>
@@ -317,6 +321,10 @@ const metricColumns: readonly DataTableColumn<RunComparisonDiffResponse['metrics
     id: 'delta',
     header: '变化',
     cell: (m) => {
+      const view = metricDeltaView(m);
+      if (view.kind === 'text') {
+        return <MetricDeltaBadge view={view} />;
+      }
       const baseScale = m.baseline !== null && m.baseline !== 0 ? Math.abs(m.baseline) * 0.5 : 0.5;
       const maxAbs = Math.max(baseScale, Math.abs(m.delta ?? 0), 0.1);
       return (
@@ -326,7 +334,7 @@ const metricColumns: readonly DataTableColumn<RunComparisonDiffResponse['metrics
             higherIsBetter={m.higherIsBetter}
             maxAbs={maxAbs}
           />
-          <MetricDeltaBadge view={metricDeltaView(m)} />
+          <MetricDeltaBadge view={view} />
         </div>
       );
     },
@@ -368,12 +376,15 @@ function caseColumns(
     {
       id: 'delta',
       header: '变化',
-      cell: (c) => (
-        <div className="inline-flex items-center gap-2">
-          <DivergenceBar delta={c.delta} maxAbs={0.5} />
-          <span className="num">{c.delta === null ? '不可比' : formatDelta(c.delta)}</span>
-        </div>
-      ),
+      cell: (c) =>
+        c.delta === null ? (
+          <span className="text-xs text-muted-foreground">不可比</span>
+        ) : (
+          <div className="inline-flex items-center gap-2">
+            <DivergenceBar delta={c.delta} maxAbs={0.5} />
+            <span className="num">{formatDelta(c.delta)}</span>
+          </div>
+        ),
     },
     {
       id: 'openDiff',

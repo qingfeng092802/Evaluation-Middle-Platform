@@ -89,13 +89,22 @@ export default function LedgerPage(): React.ReactElement {
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {ledgerSummaryCards(summary).map((c) => (
+              {ledgerSummaryCards(summary).map((c, idx) => (
                 <div
                   key={c.label}
-                  className="telemetry-top-accent rounded-md border border-border bg-card p-3 shadow-card"
+                  className={[
+                    'rounded-lg border border-border bg-card p-3 shadow-card',
+                    idx === 0
+                      ? 'telemetry-top-accent'
+                      : c.label === '成本未知'
+                        ? 'border-t-2 border-t-eval-warn-mark'
+                        : '',
+                  ]
+                    .join(' ')
+                    .trim()}
                 >
-                  <div className="text-2xs text-subtle">{c.label}</div>
-                  <div className="num-mono mt-1 text-lg font-semibold leading-tight text-foreground">
+                  <div className="text-2xs uppercase tracking-wider text-subtle">{c.label}</div>
+                  <div className="num-mono mt-1 text-lg font-bold leading-tight tracking-tight text-foreground">
                     {c.value}
                   </div>
                   {c.hint !== undefined ? (
@@ -106,7 +115,7 @@ export default function LedgerPage(): React.ReactElement {
             </div>
 
             {view === 'chart' ? (
-              <div className="rounded-md border border-border bg-card p-4 shadow-card">
+              <div className="rounded-lg border border-border bg-card p-4 shadow-card">
                 <LedgerBar
                   rows={rows}
                   ariaLabel={`按${ledgerDimensionLabel(dimension)}分组的成本柱状图`}
@@ -148,5 +157,12 @@ function LedgerBar({ rows, ariaLabel }: { rows: { label: string; costTotal: numb
     };
   }, [option]);
 
-  return <div ref={ref} role="img" aria-label={ariaLabel} className="h-[360px] w-full" />;
+  return (
+    <div
+      ref={ref}
+      role="img"
+      aria-label={ariaLabel}
+      className={rows.length <= 3 ? 'h-[220px] w-full' : 'h-[360px] w-full'}
+    />
+  );
 }

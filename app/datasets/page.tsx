@@ -366,6 +366,7 @@ function UploadPanel({
               id="dataset-file"
               type="file"
               accept=".jsonl,.csv,.json,.txt"
+              className="cursor-pointer file:mr-3 file:rounded-sm file:border file:border-border file:bg-muted file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground hover:file:bg-muted/80"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;

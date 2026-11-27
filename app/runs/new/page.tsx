@@ -140,7 +140,7 @@ export default function NewRunPage(): React.ReactElement {
         </div>
 
         {/* 4 步遥测步进轨 */}
-        <nav aria-label="评测创建步骤" className="rounded-md border border-border bg-card px-4 py-3 shadow-card">
+        <nav aria-label="评测创建步骤" className="rounded-lg border border-border bg-card px-4 py-3 shadow-card">
           <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-2">
             {['选评测集', '选待测目标', '配算子与权重', '确认并发并启动'].map((title, i) => {
               const active = i === step;
@@ -250,7 +250,7 @@ export default function NewRunPage(): React.ReactElement {
               )}
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 disabled={busy}
                 onClick={() => {
@@ -266,7 +266,7 @@ export default function NewRunPage(): React.ReactElement {
 
           <aside
             aria-label="本次配置快照摘要"
-            className="telemetry-top-accent rounded-md border border-border bg-card p-4 shadow-card lg:sticky lg:top-4 lg:col-span-4"
+            className="telemetry-top-accent rounded-lg border border-border bg-card p-4 shadow-card lg:sticky lg:top-4 lg:col-span-4"
           >
             <div className="flex items-center justify-between border-b border-border pb-2">
               <h2 className="text-xs font-semibold text-foreground">只读配置快照</h2>
@@ -343,6 +343,12 @@ function StepDataset({
   );
 
   const items = versions.data?.items ?? [];
+  const onlyVersionId = items.length === 1 ? (items[0]?.id ?? null) : null;
+  React.useEffect(() => {
+    if (onlyVersionId !== null && selectedId !== onlyVersionId) {
+      onSelect(onlyVersionId);
+    }
+  }, [onlyVersionId, selectedId, onSelect]);
 
   return (
     <Card>
@@ -420,6 +426,12 @@ function StepTarget({
 }): React.ReactElement {
   const targets = useApi(TargetListResponse, '/api/targets?limit=50');
   const items = (targets.data?.items ?? []).filter((t) => t.currentVersion !== null);
+  const onlyTargetVersionId = items.length === 1 ? (items[0]?.currentVersion?.id ?? null) : null;
+  React.useEffect(() => {
+    if (onlyTargetVersionId !== null && selectedId !== onlyTargetVersionId) {
+      onSelect(onlyTargetVersionId);
+    }
+  }, [onlyTargetVersionId, selectedId, onSelect]);
 
   return (
     <Card>

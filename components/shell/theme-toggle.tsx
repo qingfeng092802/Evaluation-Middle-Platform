@@ -12,13 +12,13 @@ import { resolveInitialTheme, THEME_STORAGE_KEY, toggleTheme, type Theme } from 
  * 一个布尔值不值得多一个依赖，而多一个依赖就多一套它自己的行为约定。
  */
 export function ThemeToggle(): React.ReactElement {
-  const [theme, setTheme] = React.useState<Theme>('light');
+  const [theme, setTheme] = React.useState<Theme>('dark');
 
   React.useEffect(() => {
     try {
       setTheme(resolveInitialTheme(window.localStorage.getItem(THEME_STORAGE_KEY)));
     } catch {
-      setTheme('light');
+      setTheme('dark');
     }
   }, []);
 
@@ -41,7 +41,7 @@ export function ThemeToggle(): React.ReactElement {
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="inline-flex h-7 w-7 min-h-tap min-w-tap items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors duration-[120ms] hover:border-border hover:bg-muted hover:text-foreground"
+      className="inline-flex h-7 w-7 min-h-tap min-w-tap items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors duration-150 ease-out hover:border-border hover:bg-muted hover:text-foreground"
     >
       {theme === 'dark' ? (
         <Sun className="h-4 w-4" aria-hidden="true" />

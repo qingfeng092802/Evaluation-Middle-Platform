@@ -6,6 +6,8 @@ import { BarChart, RadarChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 
+import { cn } from '@/lib/utils';
+
 echarts.use([RadarChart, BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 /**
@@ -19,9 +21,11 @@ echarts.use([RadarChart, BarChart, GridComponent, LegendComponent, TooltipCompon
 export function OperatorRadar({
   option,
   ariaLabel,
+  className,
 }: {
   option: Record<string, unknown>;
   ariaLabel: string;
+  className?: string;
 }): React.ReactElement {
   const ref = React.useRef<HTMLDivElement | null>(null);
 
@@ -41,5 +45,5 @@ export function OperatorRadar({
     };
   }, [option]);
 
-  return <div ref={ref} role="img" aria-label={ariaLabel} className="h-[320px] w-full" />;
+  return <div ref={ref} role="img" aria-label={ariaLabel} className={cn('h-[320px] w-full', className)} />;
 }

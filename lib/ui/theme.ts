@@ -16,15 +16,14 @@ export type Theme = 'light' | 'dark';
 /**
  * 首帧主题。
  *
- * 默认**浅色**（需求方拍板「浅色为主」）：`prefers-color-scheme: dark` 不参与决策，
- * 否则用户的操作系统设置会越过产品默认值，截图与验收基准随之漂移。
- * 只有用户显式选过深色才切深色。
+ * Dark Console 为默认主主题，Light 为次级切换主题：`prefers-color-scheme` 不参与决策，
+ * 避免系统偏好导致截图与验收基准漂移。仅显式选过 `'light'` 才切浅色。
  */
 export function resolveInitialTheme(stored: string | null | undefined): Theme {
-  return stored === 'dark' ? 'dark' : 'light';
+  return stored === 'light' ? 'light' : 'dark';
 }
 
-/** 点击切换：light ⇄ dark。 */
+/** 点击切换：dark ⇄ light。 */
 export function toggleTheme(current: Theme): Theme {
   return current === 'dark' ? 'light' : 'dark';
 }
@@ -32,8 +31,8 @@ export function toggleTheme(current: Theme): Theme {
 /**
  * 在 `<html>` 上落地的脚本源码（内联执行，避免闪烁）。
  *
- * 用内联脚本而不是 `useEffect`：后者要等 hydration 完，深色用户会先看到一帧白屏。
+ * 服务端 `<html className="dark">` 默认即深色；若存储显式为 `'light'`，则在首绘前摘除。
  */
 export const THEME_BOOT_SCRIPT =
   `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});` +
-  `if(t==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`;
+  `if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){document.documentElement.classList.add("dark");}})();`;

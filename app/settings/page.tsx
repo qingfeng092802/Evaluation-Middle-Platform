@@ -171,6 +171,8 @@ function ProviderSection({
       {
         id: 'kind',
         header: '类型',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         cell: (p) => providerKindLabel(p.kind),
         sortValue: (p) => p.kind,
       },
@@ -183,6 +185,8 @@ function ProviderSection({
       {
         id: 'maxConcurrency',
         header: '并发上限',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         numeric: true,
         cell: (p) => concurrencyCell(p.maxConcurrency),
         sortValue: (p) => p.maxConcurrency,
@@ -190,6 +194,8 @@ function ProviderSection({
       {
         id: 'isActive',
         header: '状态',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         cell: (p) => (
           <Badge variant={p.isActive ? 'pass' : 'muted'}>{providerActiveLabel(p.isActive)}</Badge>
         ),
@@ -198,6 +204,8 @@ function ProviderSection({
       {
         id: 'updatedAt',
         header: '更新时间',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         numeric: true,
         cell: (p) => <span className="num-mono">{formatTimestamp(p.updatedAt)}</span>,
         sortValue: (p) => p.updatedAt,
@@ -205,6 +213,8 @@ function ProviderSection({
       {
         id: 'actions',
         header: '操作',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         cell: (p) => (
           <button
             type="button"
@@ -286,6 +296,7 @@ function ProviderForm({
         },
   );
   const [busy, setBusy] = React.useState(false);
+  const [dirty, setDirty] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
@@ -293,6 +304,7 @@ function ProviderForm({
   const formError = providerFormError(form, mode);
 
   function set<K extends keyof ProviderDraft>(key: K, value: ProviderDraft[K]): void {
+    setDirty(true);
     setForm((f) => ({ ...f, [key]: value }));
     setError(null);
     setNotice(null);
@@ -301,6 +313,7 @@ function ProviderForm({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (formError !== null) {
+      setDirty(true);
       setError(formError);
       return;
     }
@@ -311,6 +324,7 @@ function ProviderForm({
       if (editing === null) {
         const created = await apiPost(ModelProvider, '/api/providers', providerRequestBody(form, 'create'));
         setForm(EMPTY_PROVIDER_DRAFT);
+        setDirty(false);
         setNotice(`已创建 ${created.name}（Key 掩码 ${created.apiKeyMasked}）`);
       } else {
         const updated = await apiPatch(
@@ -325,6 +339,7 @@ function ProviderForm({
         );
         // 清掉输入框里的明文，避免它一直留在界面上
         setForm((f) => ({ ...f, apiKey: '' }));
+        setDirty(false);
       }
       onSaved(null);
     } catch (err) {
@@ -406,7 +421,7 @@ function ProviderForm({
           </div>
         </div>
 
-        {formError !== null ? <p className="text-xs text-eval-warn">{formError}</p> : null}
+        {dirty && formError !== null ? <p className="text-xs text-eval-warn">{formError}</p> : null}
 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" size="sm" disabled={busy || formError !== null}>
@@ -446,6 +461,7 @@ function PriceSection({
   const prices = useApi(ModelPriceListResponse, '/api/prices');
   const [draft, setDraft] = React.useState<PriceDraft>(() => emptyPriceDraft(defaultProviderId));
   const [busy, setBusy] = React.useState(false);
+  const [dirty, setDirty] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
@@ -472,6 +488,8 @@ function PriceSection({
       {
         id: 'input',
         header: '输入 / 千 Token',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         numeric: true,
         cell: (r) => <span className="num">{priceCell(r.inputPricePer1k, r.currency)}</span>,
         sortValue: (r) => r.inputPricePer1k,
@@ -479,6 +497,8 @@ function PriceSection({
       {
         id: 'output',
         header: '输出 / 千 Token',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         numeric: true,
         cell: (r) => <span className="num">{priceCell(r.outputPricePer1k, r.currency)}</span>,
         sortValue: (r) => r.outputPricePer1k,
@@ -486,6 +506,8 @@ function PriceSection({
       {
         id: 'effectiveFrom',
         header: '生效时点',
+        headerClassName: 'w-px',
+        cellClassName: 'w-px',
         numeric: true,
         cell: (r) => <span className="num-mono">{formatTimestamp(r.effectiveFrom)}</span>,
         sortValue: (r) => r.effectiveFrom,
@@ -495,6 +517,7 @@ function PriceSection({
   );
 
   function set<K extends keyof PriceDraft>(key: K, value: PriceDraft[K]): void {
+    setDirty(true);
     setDraft((d) => ({ ...d, [key]: value }));
     setError(null);
     setNotice(null);
@@ -503,6 +526,7 @@ function PriceSection({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (formError !== null) {
+      setDirty(true);
       setError(formError);
       return;
     }
@@ -514,6 +538,7 @@ function PriceSection({
       setNotice(`已新增报价：${created.modelId} ${priceCell(created.inputPricePer1k, created.currency)} / ${priceCell(created.outputPricePer1k, created.currency)}`);
       // 保留厂商，清掉其余字段：连续给同一家厂商报多个模型价是常见操作
       setDraft(emptyPriceDraft(draft.modelProviderId));
+      setDirty(false);
       prices.reload();
       onCreated();
     } catch (err) {
@@ -642,7 +667,7 @@ function PriceSection({
             </div>
           </div>
 
-          {formError !== null ? <p className="text-xs text-eval-warn">{formError}</p> : null}
+          {dirty && formError !== null ? <p className="text-xs text-eval-warn">{formError}</p> : null}
 
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" disabled={busy || formError !== null}>

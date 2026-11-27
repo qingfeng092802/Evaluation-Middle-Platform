@@ -30,7 +30,7 @@ const TONE_CLASS: Readonly<Record<ReturnType<typeof connectionTone>, string>> = 
 };
 
 const DOT_CLASS: Readonly<Record<ReturnType<typeof connectionTone>, string>> = {
-  running: 'bg-eval-running-mark animate-eval-pulse motion-reduce:animate-none',
+  running: 'bg-eval-running-mark shadow-accent animate-eval-pulse motion-reduce:animate-none',
   warn: 'bg-eval-warn-mark',
   fail: 'bg-eval-fail-mark',
 };

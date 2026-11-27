@@ -232,7 +232,7 @@ function JudgeForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="telemetry-top-accent flex flex-col gap-3 rounded-md border border-border bg-card p-4 shadow-card"
+      className="telemetry-top-accent flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
     >
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

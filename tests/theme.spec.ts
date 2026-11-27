@@ -9,29 +9,29 @@
 import { describe, expect, it } from 'vitest';
 import { resolveInitialTheme, THEME_BOOT_SCRIPT, THEME_STORAGE_KEY, toggleTheme } from '../lib/ui/theme.js';
 
-describe('resolveInitialTheme · 浅色为主', () => {
-  it('无存储值时默认浅色（不跟随系统，避免验收基准漂移）', () => {
-    expect(resolveInitialTheme(null)).toBe('light');
-    expect(resolveInitialTheme(undefined)).toBe('light');
-    expect(resolveInitialTheme('')).toBe('light');
+describe('resolveInitialTheme · Dark Console 默认，浅色兼容', () => {
+  it('无存储值时默认深色（不跟随系统，避免验收基准漂移）', () => {
+    expect(resolveInitialTheme(null)).toBe('dark');
+    expect(resolveInitialTheme(undefined)).toBe('dark');
+    expect(resolveInitialTheme('')).toBe('dark');
   });
 
-  it('显式选过深色才深色', () => {
-    expect(resolveInitialTheme('dark')).toBe('dark');
+  it('显式选过浅色才浅色', () => {
     expect(resolveInitialTheme('light')).toBe('light');
+    expect(resolveInitialTheme('dark')).toBe('dark');
   });
 
-  it('脏值回落浅色，不抛错', () => {
-    expect(resolveInitialTheme('DARK')).toBe('light');
-    expect(resolveInitialTheme('blue')).toBe('light');
+  it('脏值回落深色，不抛错', () => {
+    expect(resolveInitialTheme('LIGHT')).toBe('dark');
+    expect(resolveInitialTheme('blue')).toBe('dark');
   });
 });
 
 describe('toggleTheme', () => {
-  it('light ⇄ dark 可逆', () => {
-    expect(toggleTheme('light')).toBe('dark');
+  it('dark ⇄ light 可逆', () => {
     expect(toggleTheme('dark')).toBe('light');
-    expect(toggleTheme(toggleTheme('light'))).toBe('light');
+    expect(toggleTheme('light')).toBe('dark');
+    expect(toggleTheme(toggleTheme('dark'))).toBe('dark');
   });
 });
 
@@ -40,13 +40,13 @@ describe('THEME_BOOT_SCRIPT · 首帧不闪烁', () => {
     expect(THEME_BOOT_SCRIPT).toContain(THEME_STORAGE_KEY);
   });
 
-  it('只在 dark 时给 <html> 加 class，默认不动', () => {
+  it('显式选 light 时移除 dark，其余保留/确保 dark', () => {
+    expect(THEME_BOOT_SCRIPT).toContain('classList.remove("dark")');
     expect(THEME_BOOT_SCRIPT).toContain('classList.add("dark")');
-    expect(THEME_BOOT_SCRIPT).not.toContain('classList.remove');
   });
 
   it('整段包在 try/catch 里：localStorage 在隐私模式会直接抛', () => {
     expect(THEME_BOOT_SCRIPT).toContain('try{');
-    expect(THEME_BOOT_SCRIPT).toContain('catch(e){}');
+    expect(THEME_BOOT_SCRIPT).toContain('catch(e){');
   });
 });

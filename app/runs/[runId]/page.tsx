@@ -24,6 +24,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { ScoreBar } from '@/components/ui/score-bar';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { LiveRunProgressBar } from '@/components/runs/live-run-progress-bar';
 import { RunPipelineRail } from '@/components/runs/run-pipeline-rail';
@@ -258,7 +259,22 @@ export default function RunDetailPage(): React.ReactElement {
         header: '得分',
         numeric: true,
         // `null` ⇒ —（`status !== 'OK'` 时数据库强制 score 为 NULL，渲染 0 就是造假）
-        cell: (r) => formatScore(r.score),
+        cell: (r) => {
+          const tone =
+            r.score === null
+              ? 'primary'
+              : r.score >= 0.8
+                ? 'pass'
+                : r.score >= 0.6
+                  ? 'warn'
+                  : 'fail';
+          return (
+            <div className="inline-flex items-center justify-end gap-2">
+              <ScoreBar value={r.score} tone={tone} />
+              <span className="num">{formatScore(r.score)}</span>
+            </div>
+          );
+        },
       },
       {
         id: 'operators',
@@ -394,14 +410,14 @@ export default function RunDetailPage(): React.ReactElement {
             <div
               key={card.key}
               className={[
-                'flex flex-col gap-1 rounded-md border border-border bg-card px-3 py-2.5 shadow-card',
+                'flex flex-col gap-1 rounded-lg border border-border bg-card px-3 py-2.5 shadow-card',
                 card.primary ? 'telemetry-top-accent' : '',
               ].join(' ').trim()}
             >
-              <span className="text-2xs text-subtle">{card.label}</span>
+              <span className="text-2xs uppercase tracking-wider text-subtle">{card.label}</span>
               <span
                 className={[
-                  'num-mono font-semibold text-foreground',
+                  'num-mono font-bold tracking-tight text-foreground',
                   card.primary ? 'text-lg leading-tight' : 'text-sm',
                 ].join(' ')}
               >
@@ -450,8 +466,8 @@ export default function RunDetailPage(): React.ReactElement {
             ]}
           />
           <span className="num text-2xs text-subtle">
-            共 {detail.counts.totalCases} 条 · 成功 {detail.counts.succeededCases} ·
-            失败 {detail.counts.failedCases}
+            共 {detail.counts.totalCases} 条 / 成功 {detail.counts.succeededCases} / 失败{' '}
+            {detail.counts.failedCases}
           </span>
         </div>
 

@@ -10,14 +10,14 @@ import { cn } from '@/lib/utils';
  * 禁止在这里出现任何颜色字面量（`npm run check:tokens` 会拦）。
  */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-[120ms] ease-out focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150 ease-out focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground shadow-card hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:opacity-100',
+          'bg-primary text-primary-foreground shadow-accent hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:opacity-100',
         secondary: 'bg-muted text-foreground hover:bg-muted/80',
-        outline: 'border border-input bg-card text-foreground shadow-card hover:bg-muted',
+        outline: 'border border-input bg-card text-foreground shadow-card hover:border-ring/40 hover:bg-muted',
         ghost: 'text-foreground hover:bg-muted',
         destructive:
           'border border-eval-fail-border bg-eval-fail-bg text-eval-fail hover:bg-eval-fail-bg/80',

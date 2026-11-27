@@ -37,7 +37,7 @@ export function TableRow({
   return (
     <tr
       className={cn(
-        'h-row-h border-b border-border transition-colors duration-[120ms] hover:bg-muted/40 last:border-0',
+        'h-row-h border-b border-border transition-colors duration-150 ease-out hover:bg-muted/50 last:border-0',
         className,
       )}
       {...props}
@@ -49,12 +49,12 @@ export function TableHeaderCell({
   className,
   ...props
 }: React.ThHTMLAttributes<HTMLTableCellElement>): React.ReactElement {
-  // 表头 12px / 500 / muted-foreground（DESIGN §3.4）
+  // 表头 12px / 500 / muted-foreground（DESIGN §3.4），允许 uppercase + tracking-wider
   return (
     <th
       scope="col"
       className={cn(
-        'h-thead-h whitespace-nowrap px-3 text-left text-xs font-medium text-muted-foreground',
+        'h-thead-h whitespace-nowrap px-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground',
         className,
       )}
       {...props}

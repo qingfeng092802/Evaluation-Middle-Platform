@@ -127,7 +127,7 @@ export function RunPipelineRail(props: RunPipelineRailProps): React.ReactElement
   return (
     <section
       aria-label="评测执行流水线"
-      className="rounded-md border border-border bg-card px-4 py-3 shadow-card"
+      className="rounded-lg border border-border bg-card px-4 py-3 shadow-card"
     >
       <ol aria-label="评测执行流水线阶段" className="grid grid-cols-1 gap-3 md:grid-cols-4 md:gap-2">
         {stages.map((stage, idx) => {

@@ -37,7 +37,7 @@ export function Topbar({
           type="button"
           onClick={onOpenMobileNav}
           aria-label="打开导航菜单"
-          className="inline-flex h-8 w-8 min-h-tap min-w-tap shrink-0 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground lg:hidden"
+          className="inline-flex h-8 w-8 min-h-tap min-w-tap shrink-0 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground transition-colors duration-150 ease-out hover:bg-muted hover:text-foreground lg:hidden"
         >
           <Menu className="h-4 w-4" aria-hidden="true" />
         </button>

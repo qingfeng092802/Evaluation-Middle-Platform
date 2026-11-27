@@ -70,7 +70,7 @@ export function SegmentedControl<T extends string>({
               }
             }}
             className={cn(
-              'inline-flex min-h-tap items-center justify-center whitespace-nowrap rounded-sm border px-2.5 py-0.5 text-xs font-medium transition-colors duration-[120ms]',
+              'inline-flex min-h-tap items-center justify-center whitespace-nowrap rounded-sm border px-2.5 py-0.5 text-xs font-medium transition-colors duration-150 ease-out',
               active
                 ? 'border-border bg-card text-foreground shadow-card'
                 : 'border-transparent text-muted-foreground hover:text-foreground',

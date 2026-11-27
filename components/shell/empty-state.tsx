@@ -27,7 +27,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border bg-card px-6 py-10 text-center shadow-card',
+        'glass-surface flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center shadow-card',
         className,
       )}
     >
@@ -46,7 +46,7 @@ export function EmptyState({
               href={a.href}
               className={cn(
                 'inline-flex h-8 min-h-tap items-center rounded-md border border-input bg-card px-3',
-                'text-sm text-foreground transition-colors duration-[120ms] hover:bg-muted',
+                'text-sm text-foreground transition-colors duration-150 ease-out hover:bg-muted',
               )}
             >
               {a.label}
