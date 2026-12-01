@@ -78,6 +78,7 @@
 3. **`globalSetup` 三态语义（`tests/global-setup.ts`）**：`npm test` 探测 `:3000`，若外部已有 `dev:all` 则复用且 teardown 不杀；未起则 detached 拉起并等待就绪（teardown `taskkill /T /F`）；Windows 下须注意 `.cmd` shim 需 `shell: true`。
 4. **`.env` 敏感凭据安全**：`.env` 与 `tools/litellm/gateway.env` 已加入 `.gitignore`，内含 `PLATFORM_API_KEY`、`PLATFORM_ADMIN_KEY`、`PROVIDER_KEY_SECRET` 与厂商 Key，严禁入库或写入日志/文档。
 5. **当前代码冻结边界**：当前处于【前端美化】视觉重构调研阶段，在 `DESIGN.md` 修订方案获批前**禁止修改现有前端页面组件代码**。
+6. **浏览器用例跳过处理（`PW_CORE_PATH`）**：如果跑测试出现浏览器用例跳过（`[pw-local] 未找到 playwright-core`），请设置 `PW_CORE_PATH` 环境变量指向可用的 `playwright-core/index.js`（详见 `scripts/pw-local.ts` 与 `.env.example`）。
 
 ---
 

@@ -13,8 +13,9 @@
  *  2. 条件后来成立时**等到它成立**（而不是等固定时长）；
  *  3. 超时**抛错**且错误文案原样带出（跳过 ≠ 通过）。
  */
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { waitUntil } from '../scripts/pw-local.js';
+import { DEFAULT_PW_CORE_PATH, resolvePwCorePath, waitUntil } from '../scripts/pw-local.js';
 
 describe('waitUntil', () => {
   it('条件一开始就成立 ⇒ 立即返回，不额外等待', async () => {
@@ -56,5 +57,22 @@ describe('waitUntil', () => {
         { timeoutMs: 5_000, message: '不该走到超时' },
       ),
     ).rejects.toThrow('页面已关闭');
+  });
+});
+
+describe('resolvePwCorePath', () => {
+  it('显式设置 PW_CORE_PATH 时优先返回该路径（自动 trim）', async () => {
+    const resolved = await resolvePwCorePath({
+      PW_CORE_PATH: '  ./custom/playwright-core/index.js  ',
+    });
+    expect(resolved).toBe(resolve('./custom/playwright-core/index.js'));
+  });
+
+  it('PW_CORE_PATH 为空串时回退默认探测而非返回空路径', async () => {
+    const resolved = await resolvePwCorePath({
+      PW_CORE_PATH: '   ',
+      LOCALAPPDATA: 'Z:/__missing_localappdata__',
+    });
+    expect(resolved).toBe(DEFAULT_PW_CORE_PATH);
   });
 });

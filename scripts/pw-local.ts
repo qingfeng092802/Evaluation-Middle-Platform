@@ -14,24 +14,25 @@
  *  - npx 缓存里没有 `playwright-core`；
  *  - 本机没有 Edge。
  */
-import { access } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { access, readdir } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** 与 `scripts/pg-interaction-check.ts` 完全一致的本机浏览器路径。 */
 export const EDGE_PATH = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 
 /**
- * npx 缓存里的 `playwright-core`（1.65.0）。
+ * npx 缓存里的 `playwright-core` 默认兜底路径。
  *
- * 钉在缓存路径上是有意的：版本随 npx 一起变，项目不必跟着升级。
- * 需要换机时改这一处即可（或设 `PW_CORE_PATH`）。
+ * 运行时优先读取 `process.env['PW_CORE_PATH']`，其次自动探测项目本地
+ * `node_modules` 与本机 `_npx` 缓存，最后回落至此默认值。
  */
-const PW_CORE_PATH =
-  process.env['PW_CORE_PATH'] ??
-  resolve(
-    'C:/Users/15539/AppData/Local/npm-cache/_npx/9833c18b2d85bc59/node_modules/playwright-core/index.js',
-  );
+export const DEFAULT_PW_CORE_PATH = resolve(
+  'C:/Users/15539/AppData/Local/npm-cache/_npx/9833c18b2d85bc59/node_modules/playwright-core/index.js',
+);
+
+const SRC_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** `locator()` 返回的句柄。`first()` / `nth()` 仍可继续 `.locator()` 链式下钻。 */
 export interface PwLocator {
@@ -125,14 +126,53 @@ async function exists(path: string): Promise<boolean> {
 }
 
 /**
+ * 解析 `playwright-core/index.js` 路径：
+ *  1. 显式传入的 `env.PW_CORE_PATH`（非空即优先）；
+ *  2. 仓库本地 `node_modules/playwright-core/index.js`；
+ *  3. 本机 `npm-cache/_npx/<hash>/node_modules/playwright-core/index.js`；
+ *  4. `DEFAULT_PW_CORE_PATH` 兜底。
+ */
+export async function resolvePwCorePath(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<string> {
+  const configured = env['PW_CORE_PATH']?.trim();
+  if (configured !== undefined && configured !== '') {
+    return resolve(configured);
+  }
+
+  const localCandidate = join(SRC_ROOT, 'node_modules', 'playwright-core', 'index.js');
+  if (await exists(localCandidate)) {
+    return localCandidate;
+  }
+
+  const localAppData = env['LOCALAPPDATA']?.trim() || join(homedir(), 'AppData', 'Local');
+  const npxRoot = join(localAppData, 'npm-cache', '_npx');
+  try {
+    const entries = await readdir(npxRoot, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const candidate = join(npxRoot, entry.name, 'node_modules', 'playwright-core', 'index.js');
+      if (await exists(candidate)) {
+        return candidate;
+      }
+    }
+  } catch {
+    // 无 _npx 缓存目录时静默回落默认路径
+  }
+
+  return DEFAULT_PW_CORE_PATH;
+}
+
+/**
  * 拿到 chromium 启动器；本机条件不满足时返回 `null`。
  *
  * 返回 `null` 的两种情况都会写 `console.warn`：静默跳过会让「合并前必须真机跑一遍」
  * 这条约定失效 —— 那是 `B-02` 事故的同型风险。
  */
 export async function tryLocalChromium(): Promise<ChromiumLauncher | null> {
-  if (!(await exists(PW_CORE_PATH))) {
-    console.warn(`[pw-local] 未找到 playwright-core：${PW_CORE_PATH}（浏览器检查跳过）`);
+  const pwCorePath = await resolvePwCorePath();
+  if (!(await exists(pwCorePath))) {
+    console.warn(`[pw-local] 未找到 playwright-core：${pwCorePath}（浏览器检查跳过）`);
     return null;
   }
   if (!(await exists(EDGE_PATH))) {
@@ -140,7 +180,7 @@ export async function tryLocalChromium(): Promise<ChromiumLauncher | null> {
     return null;
   }
 
-  const mod = (await import(pathToFileURL(PW_CORE_PATH).href)) as {
+  const mod = (await import(pathToFileURL(pwCorePath).href)) as {
     default?: { chromium?: ChromiumLauncher };
     chromium?: ChromiumLauncher;
   };

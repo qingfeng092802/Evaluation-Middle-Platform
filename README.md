@@ -88,6 +88,8 @@ npm run build                 # Next.js 生产构建检查
 npm run check:datasets-render # 运行中 dev:all 页面的 Playwright/HTTP 渲染探针
 ```
 
+> 若跑测试出现浏览器用例跳过（`[pw-local] 未找到 playwright-core`），请设置 `PW_CORE_PATH` 环境变量指向可用的 `playwright-core/index.js`（PowerShell 示例：`$env:PW_CORE_PATH='.../node_modules/playwright-core/index.js'`）。
+
 ---
 
 ## 研发入口导航
