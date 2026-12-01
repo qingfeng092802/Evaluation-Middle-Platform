@@ -540,12 +540,20 @@ function resolveCaseVariable(name: string, c: DatasetCase): unknown {
   throw new Error(`未知的平台变量 "${name}"（支持 case.input / case.raw / case.input.<字段>）`);
 }
 
+const DEFAULT_T2_TIMEOUT_MS = 10_000;
+
+function resolveT2TimeoutMs(): number {
+  const raw = Number(process.env['T2_HTTP_TIMEOUT_MS']);
+  return Number.isFinite(raw) && raw > 0 ? Math.trunc(raw) : DEFAULT_T2_TIMEOUT_MS;
+}
+
 /** T2：外部 HTTP 调用（US-021）。任何失败都落成 TargetOutcome，不抛业务异常。 */
 async function callT2Endpoint(
   t: { endpointUrl: string; authHeaderValue: string | null; requestMapping: Record<string, string>; responseMapping: Record<string, string> },
   datasetCase: DatasetCase,
 ): Promise<TargetOutcome> {
   const started = Date.now();
+  const timeoutMs = resolveT2TimeoutMs();
   const zero = {
     content: null,
     outputRaw: null,
@@ -569,7 +577,7 @@ async function callT2Endpoint(
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const latencyMs = Date.now() - started;
     if (!res.ok) {
@@ -625,10 +633,14 @@ async function callT2Endpoint(
       latencyMs,
     };
   } catch (err) {
+    const e = err as Error;
+    const isTimeout = e.name === 'TimeoutError' || e.name === 'AbortError';
     return {
       ok: false,
-      status: 'FAILED',
-      message: `T2 端点调用失败：${(err as Error).message}`,
+      status: isTimeout ? 'TIMEOUT' : 'FAILED',
+      message: isTimeout
+        ? `T2 端点超时（${String(timeoutMs)}ms）：${e.message}`
+        : `T2 端点调用失败：${e.message}`,
       ...zero,
       latencyMs: Date.now() - started,
     };

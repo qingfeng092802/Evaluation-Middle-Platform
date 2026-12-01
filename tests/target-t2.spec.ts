@@ -407,4 +407,52 @@ describe('T2 执行路径（本地 HTTP 捕获）', () => {
     expect(outcome.passed).toBe(true);
     expect(outcome.retrievalReturned).toMatchObject({ contexts: expect.any(Array) });
   });
+
+  it('端点响应超时 ⇒ TIMEOUT 无分，不重试不卡死；连接不可达 ⇒ FAILED', async () => {
+    const prevTimeout = process.env['T2_HTTP_TIMEOUT_MS'];
+    process.env['T2_HTTP_TIMEOUT_MS'] = '150';
+    try {
+      const slowUrl = await serve((c) => {
+        setTimeout(() => {
+          c.replyWith(200, { answer: '来晚了' });
+        }, 1200);
+      });
+
+      const started = Date.now();
+      const timedOut = await executeCase({
+        runId: '00000000-0000-4000-8000-0000000000r6',
+        case: baseCase,
+        target: t2Target(slowUrl, { answer: 'answer' }),
+        provider: null,
+        evaluators: [],
+        priceSnapshot: [],
+        resolveJudgeChat: () => null,
+      });
+      const elapsed = Date.now() - started;
+
+      expect(timedOut.status).toBe('TIMEOUT');
+      expect(timedOut.score).toBeNull();
+      expect(timedOut.errorMessage).toContain('超时');
+      expect(elapsed).toBeLessThan(1000);
+
+      const closedUrl = await serve((c) => c.replyWith(200, { answer: 'unused' }));
+      const deadPortUrl = closedUrl.replace(/:\d+\//, ':59997/');
+      const unreachable = await executeCase({
+        runId: '00000000-0000-4000-8000-0000000000r7',
+        case: baseCase,
+        target: t2Target(deadPortUrl, { answer: 'answer' }),
+        provider: null,
+        evaluators: [],
+        priceSnapshot: [],
+        resolveJudgeChat: () => null,
+      });
+
+      expect(unreachable.status).toBe('FAILED');
+      expect(unreachable.score).toBeNull();
+      expect(unreachable.errorMessage).toContain('T2 端点调用失败');
+    } finally {
+      if (prevTimeout === undefined) delete process.env['T2_HTTP_TIMEOUT_MS'];
+      else process.env['T2_HTTP_TIMEOUT_MS'] = prevTimeout;
+    }
+  });
 });

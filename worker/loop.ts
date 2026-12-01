@@ -24,6 +24,7 @@ import { listCases } from '../db/repo/datasets.js';
 import { resolveTargetExecution } from '../db/repo/targets.js';
 import { getProviderForExecution } from '../db/repo/modelProviders.js';
 import { insertResult, listDoneCaseKeys } from '../db/repo/evalCaseResults.js';
+import pLimit from 'p-limit';
 import { executeCase, specFromRunEvaluator } from '../lib/runner/execute-case.js';
 import { effectiveConcurrency, providerLimiter } from '../lib/runner/concurrency.js';
 import { createJudgeChat } from '../lib/runner/judge-chat.js';
@@ -192,19 +193,30 @@ export async function processRun(runId: string, claimEpoch: number): Promise<voi
         `受限于 ${effConcurrency.cappedBy === 'provider' ? '厂商' : 'run'}）`,
     );
     // 闸门按**厂商**共享：同一厂商被两个 run 同时使用时，各自开一个 p-limit
-    // 会让厂商看到 2×上限。这里取共享实例，保证进程内单厂商不超发。
-    // T2 没有共享厂商，闸门退化为按 run 隔离。
-    const limit = providerLimiter(target.kind === 't1_prompt' && provider ? provider.id : `run:${runId}`, effConcurrency.effective);
+    // 会让厂商看到 2×上限。T2 没有共享厂商，建局部 p-limit 用完随 run 销毁（避免污染全局 Map）。
+    const limit =
+      target.kind === 't1_prompt' && provider
+        ? providerLimiter(provider.id, effConcurrency.effective)
+        : pLimit(Math.max(1, effConcurrency.effective));
 
     const resolveJudgeChat = await buildJudgeChatResolver(evaluators);
 
     let cancelledByRequest = false;
+    let cancelProbe: Promise<boolean> | null = null;
+    const checkCancelCoalesced = async (): Promise<boolean> => {
+      if (cancelledByRequest) return true;
+      cancelProbe ??= isCancelRequested(runId).finally(() => {
+        cancelProbe = null;
+      });
+      return cancelProbe;
+    };
+
     const tasks = cases
       .filter((c) => !done.has(c.caseKey)) // 重跑时跳过已写入的 Case（幂等）
       .map((c) =>
         limit(async () => {
           if (shuttingDown || lostOwnership || cancelledByRequest) return;
-          if (await isCancelRequested(runId)) {
+          if (await checkCancelCoalesced()) {
             cancelledByRequest = true;
             log(`run ${runId} 检测到取消请求，中断剩余 Case`);
             return;
@@ -218,6 +230,12 @@ export async function processRun(runId: string, claimEpoch: number): Promise<voi
             priceSnapshot,
             resolveJudgeChat,
           });
+          if (outcome.status !== 'OK') {
+            log(
+              `run ${runId} case ${c.caseKey} 异常 status=${outcome.status} ` +
+                `latency=${String(outcome.latencyMs)}ms error=${outcome.errorMessage ?? '-'}`,
+            );
+          }
           await insertResult({
             evalRunId: runId,
             datasetCaseId: outcome.datasetCaseId,

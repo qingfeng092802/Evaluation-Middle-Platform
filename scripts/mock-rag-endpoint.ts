@@ -193,27 +193,67 @@ function retrieveTopK(
   return { contexts: selected, queryExpanded: combined };
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function sleepUntil(ms: number, onAbort: (fn: () => void) => void): Promise<boolean> {
+  if (ms <= 0) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve(false);
+    }, ms);
+    onAbort(() => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(true);
+    });
+  });
 }
 
 let reqSeq = 0;
 let inFlight = 0;
 let maxInFlight = 0;
+let totalRequests = 0;
+let okResponses = 0;
+let clientAborted = 0;
 
 const server = http.createServer((req, res) => {
-  const url = req.url ?? '/';
-  if (req.method === 'GET' && url === '/health') {
+  const parsed = new URL(req.url ?? '/', 'http://127.0.0.1');
+  if (req.method === 'GET' && parsed.pathname === '/health') {
+    if (parsed.searchParams.get('reset') === '1') {
+      totalRequests = 0;
+      okResponses = 0;
+      clientAborted = 0;
+      maxInFlight = inFlight;
+    }
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, docs: KB_DOCS.length, delayMs: DELAY_MS, maxInFlight }));
+    res.end(
+      JSON.stringify({
+        ok: true,
+        docs: KB_DOCS.length,
+        delayMs: DELAY_MS,
+        totalRequests,
+        okResponses,
+        clientAborted,
+        inFlight,
+        maxInFlight,
+      }),
+    );
     return;
   }
 
-  if (req.method !== 'POST' || url !== '/rag/query') {
+  if (req.method !== 'POST' || parsed.pathname !== '/rag/query') {
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: 'Not Found' }));
     return;
   }
+
+  const rawDelay = parsed.searchParams.get('delayMs') ?? req.headers['x-rag-delay-ms'];
+  const parsedDelay =
+    typeof rawDelay === 'string' && rawDelay.trim() !== '' ? Number(rawDelay) : NaN;
+  const effectiveDelay =
+    Number.isFinite(parsedDelay) && parsedDelay >= 0 ? Math.trunc(parsedDelay) : DELAY_MS;
 
   let rawBody = '';
   req.on('data', (chunk: Buffer) => {
@@ -223,8 +263,19 @@ const server = http.createServer((req, res) => {
     void (async () => {
       const started = Date.now();
       const seq = ++reqSeq;
+      totalRequests += 1;
       inFlight += 1;
       if (inFlight > maxInFlight) maxInFlight = inFlight;
+      let closedByPeer = false;
+      let wakeAbort: (() => void) | null = null;
+      const onClose = () => {
+        if (!res.writableEnded) {
+          closedByPeer = true;
+          wakeAbort?.();
+        }
+      };
+      req.on('aborted', onClose);
+      res.on('close', onClose);
 
       try {
         const body = rawBody.trim() === '' ? {} : (JSON.parse(rawBody) as Record<string, unknown>);
@@ -237,7 +288,14 @@ const server = http.createServer((req, res) => {
             content: typeof t['content'] === 'string' ? t['content'] : '',
           }));
 
-        if (DELAY_MS > 0) await sleep(DELAY_MS);
+        const abortedDuringWait = await sleepUntil(effectiveDelay, (fn) => {
+          wakeAbort = fn;
+          if (closedByPeer) fn();
+        });
+        if (abortedDuringWait || closedByPeer || res.destroyed || res.writableEnded) {
+          clientAborted += 1;
+          return;
+        }
 
         const { contexts, queryExpanded } = retrieveTopK(query, history, 5);
         const top1 = contexts[0];
@@ -255,6 +313,7 @@ const server = http.createServer((req, res) => {
         const costTarget = Number(((tokensIn / 1000) * 0.002 + (tokensOut / 1000) * 0.006).toFixed(6));
 
         const elapsed = Date.now() - started;
+        okResponses += 1;
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(
           JSON.stringify({
@@ -277,9 +336,13 @@ const server = http.createServer((req, res) => {
           }),
         );
       } catch (err) {
-        res.writeHead(400, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ error: (err as Error).message }));
+        if (!res.writableEnded) {
+          res.writeHead(400, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: (err as Error).message }));
+        }
       } finally {
+        req.off('aborted', onClose);
+        res.off('close', onClose);
         inFlight = Math.max(0, inFlight - 1);
       }
     })();

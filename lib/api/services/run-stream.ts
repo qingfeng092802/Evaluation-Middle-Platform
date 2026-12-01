@@ -74,11 +74,6 @@ export interface RunStreamOptions {
 
 const TERMINAL: readonly RunStatus[] = ['COMPLETED', 'PARTIAL_FAILED', 'FAILED', 'CANCELLED'];
 
-/** 从回查结果里取「这一帧的完成计数」—— 唯一口径。 */
-function completedOf(counts: EvalRunCounts): number {
-  return counts.succeededCases + counts.failedCases + counts.skippedCases;
-}
-
 /**
  * 造一个异步事件生成器。
  *
@@ -116,6 +111,8 @@ export async function* runEventStream(opts: RunStreamOptions): AsyncGenerator<St
     await listener.query('LISTEN run_progress');
 
     // ---- 首帧：snapshot（快照即真相）----
+    // 先记录当前已落库 case_key（避免并发倒序或增量窗口重复发帧），再读快照。
+    const sentKeys = await loadExistingCaseKeys(opts.runId);
     const detail = await getRunDetail(opts.runId);
     if (!detail) {
       yield {
@@ -127,7 +124,6 @@ export async function* runEventStream(opts: RunStreamOptions): AsyncGenerator<St
     }
 
     let seq = 0;
-    let lastCounts = detail.counts;
     let lastStatus: RunStatus = detail.status;
 
     yield {
@@ -200,33 +196,27 @@ export async function* runEventStream(opts: RunStreamOptions): AsyncGenerator<St
         if (statusFrame) yield statusFrame;
       }
 
-      // ---- 计数增长 ⇒ 逐个 case 事件（计数回查，不累加）----
-      const completed = completedOf(fresh.counts);
-      const before = completedOf(lastCounts);
-      if (completed > before) {
-        // 一次 NOTIFY 可能覆盖多条（并发写库），用明细补齐这中间的差额。
-        // 仍然只拿「库里的行」当事实，不把差额平摊成假事件。
-        const rows = await loadNewCaseRows(opts.runId, before, completed - before);
-        for (const row of rows) {
-          yield {
-            id: encodeStreamEventId(opts.runId, seq),
-            event: 'case',
-            data: {
-              type: 'case',
-              runId: fresh.id,
-              caseKey: row.caseKey,
-              completedCount: row.completedCount,
-              totalCount: fresh.counts.totalCases,
-              score: row.score,
-              passed: row.passed,
-              status: row.status,
-              latencyMs: row.latencyMs,
-            },
-          };
-          seq += 1;
-        }
+      // ---- 按未发送过的 case_key 补齐增量事件（并发倒序不重不漏）----
+      const rows = await loadUnsentCaseRows(opts.runId, [...sentKeys]);
+      for (const row of rows) {
+        sentKeys.add(row.caseKey);
+        yield {
+          id: encodeStreamEventId(opts.runId, seq),
+          event: 'case',
+          data: {
+            type: 'case',
+            runId: fresh.id,
+            caseKey: row.caseKey,
+            completedCount: sentKeys.size,
+            totalCount: fresh.counts.totalCases,
+            score: row.score,
+            passed: row.passed,
+            status: row.status,
+            latencyMs: row.latencyMs,
+          },
+        };
+        seq += 1;
       }
-      lastCounts = fresh.counts;
 
       if (isTerminal) {
         const statusFrame = nextStatusFrame();
@@ -259,48 +249,44 @@ export async function* runEventStream(opts: RunStreamOptions): AsyncGenerator<St
 
 interface CaseRow {
   caseKey: string;
-  completedCount: number;
   score: number | null;
   passed: boolean | null;
   status: CaseResultStatus;
   latencyMs: number | null;
 }
 
+async function loadExistingCaseKeys(runId: string): Promise<Set<string>> {
+  const { rows } = await getPool().query<{ case_key: string }>(
+    `SELECT case_key FROM eval_case_results WHERE eval_run_id = $1`,
+    [runId],
+  );
+  return new Set(rows.map((r) => r.case_key));
+}
+
 /**
- * 取「从第 skip 条起、最多 limit 条」已完成 Case 的投影。
+ * 拉取本连接尚未发送过的增量 Case 行。
  *
- * 为什么不是「一次 NOTIFY 一条」：并发 8 的情况下，两条通知之间可能已经
- * 落了 5 行结果。若每次只发最后一条，客户端的「已完成 N」就会跳号，
- * 而那几行在事件流里从未出现过 —— 用户点开明细能看到，进度条却说他没跑过。
- *
- * `offset` 用 `created_at` 排序保证稳定：结果行是**只增不改**的（`ON CONFLICT DO NOTHING`），
- * 所以第 N 条永远是同一行。这里刻意不用 `LIMIT/OFFSET` 分页语义，
- * 而是「已经报过 N 条，就跳过 N 条」。
+ * 为什么不用 `OFFSET/row_number()`：高并发事务下 `created_at` 取自语句开始时刻，
+ * 先启动但晚提交的事务会插到较前位置，导致后续 `OFFSET` 重复取到已发送行并跳过早发事务行。
+ * 改为排除已发 `case_key` 集合，并发任意交错都严格 1:1 不重不漏。
  */
-async function loadNewCaseRows(
-  runId: string,
-  skip: number,
-  limit: number,
-): Promise<CaseRow[]> {
+async function loadUnsentCaseRows(runId: string, sentKeys: readonly string[]): Promise<CaseRow[]> {
   const { rows } = await getPool().query<{
     case_key: string;
     score: string | null;
     passed: boolean | null;
     status: CaseResultStatus;
     latency_ms: number | null;
-    rn: string;
   }>(
-    `SELECT case_key, score, passed, status, latency_ms, rn FROM (
-       SELECT case_key, score::text AS score, passed, status, latency_ms,
-              row_number() OVER (ORDER BY created_at, case_key) AS rn
-         FROM eval_case_results WHERE eval_run_id = $1
-     ) t
-     WHERE rn > $2 ORDER BY rn LIMIT $3`,
-    [runId, skip, limit],
+    `SELECT case_key, score::text AS score, passed, status, latency_ms
+       FROM eval_case_results
+      WHERE eval_run_id = $1
+        AND NOT (case_key = ANY($2::text[]))
+      ORDER BY created_at, case_key`,
+    [runId, sentKeys],
   );
   return rows.map((r) => ({
     caseKey: r.case_key,
-    completedCount: Number(r.rn),
     score: r.score === null ? null : Number(r.score),
     passed: r.passed,
     status: r.status,

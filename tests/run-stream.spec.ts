@@ -335,6 +335,49 @@ describe('runEventStream · 断线续传（snapshot_only，不回放）', () => 
   });
 });
 
+describe('runEventStream · 并发提交乱序（created_at 倒挂）不重发不漏发', () => {
+  it('后提交但 created_at 更早的 Case 入库后，caseKey 集合严格 1:1 零重复', async () => {
+    const { runId, caseId } = await seedRun('outoforder');
+    await admin.query(`UPDATE eval_runs SET total_cases = 2 WHERE id = $1`, [runId]);
+    const stream = runEventStream({ runId, heartbeatMs: 60_000 });
+    await stream.next(); // snapshot
+
+    await new Promise((r) => setTimeout(r, 300));
+    await startRun(runId);
+
+    // 事务 B 先提交，created_at = now()
+    await admin.query(
+      `INSERT INTO eval_case_results
+         (eval_run_id, dataset_case_id, case_key, output_text, status, score, passed, latency_ms, tokens_in, tokens_out, cost_target, cost_judge, created_at)
+       VALUES ($1,$2,'late-b','out','OK',0.9,true,10,5,5,0,0, now())`,
+      [runId, caseId],
+    );
+    await admin.query(`UPDATE eval_runs SET succeeded_cases = 1 WHERE id = $1`, [runId]);
+    await admin.query(`SELECT pg_notify('run_progress', $1)`, [runId]);
+    const batch1 = await takeUntil(stream, (f) => f.event === 'case', 4000);
+
+    // 事务 A 后提交，但取到更早的 created_at（高并发下极其常见）
+    await admin.query(
+      `INSERT INTO eval_case_results
+         (eval_run_id, dataset_case_id, case_key, output_text, status, score, passed, latency_ms, tokens_in, tokens_out, cost_target, cost_judge, created_at)
+       VALUES ($1,$2,'early-a','out','OK',0.8,true,12,5,5,0,0, now() - interval '5 seconds')`,
+      [runId, caseId],
+    );
+    await admin.query(
+      `UPDATE eval_runs SET succeeded_cases = 2, status = 'COMPLETED', finished_at = now() WHERE id = $1`,
+      [runId],
+    );
+    await admin.query(`SELECT pg_notify('run_progress', $1)`, [runId]);
+    const batch2 = await takeUntil(stream, (f) => f.event === 'status', 4000);
+    await stream.return?.(undefined);
+
+    const emittedKeys = [...batch1, ...batch2]
+      .filter((f) => f.event === 'case')
+      .map((f) => (f.data.type === 'case' ? f.data.caseKey : ''));
+    expect(emittedKeys).toEqual(['late-b', 'early-a']);
+  });
+});
+
 describe('runEventStream · heartbeat', () => {
   it('静默期按间隔补心跳（保证代理不判死连接）', async () => {
     const { runId } = await seedRun('hb');

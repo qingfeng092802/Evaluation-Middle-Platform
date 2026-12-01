@@ -439,25 +439,29 @@ export async function findLatestRunContext(
  * 不在这里做 Node 侧累加（`OPEN-3`：禁止 Node 浮点/计数累加导致口径漂移）。
  */
 export async function refreshRunProgress(runId: string): Promise<void> {
-  await query(
-    `UPDATE eval_runs r
-        SET succeeded_cases = s.succeeded,
-            failed_cases    = s.failed,
-            skipped_cases   = s.skipped
-       FROM (
-         -- 口径与 finalizeRun 的聚合逐字一致：failed 是 <> 'OK'，
-         -- 也就是把 SKIPPED 也计入。两边口径不同会让进度条在收尾瞬间
-         -- 出现「失败 2 → 失败 5」的跳变。
-         SELECT count(*) FILTER (WHERE status = 'OK')      AS succeeded,
-                count(*) FILTER (WHERE status <> 'OK')     AS failed,
-                count(*) FILTER (WHERE status = 'SKIPPED') AS skipped
-           FROM eval_case_results
-          WHERE eval_run_id = $1
-       ) s
-      WHERE r.id = $1 AND r.status = 'RUNNING'
-      -- 写库与通知同一条语句：POSTGRES 会在事务提交后才投递，订阅方回查时
-      -- 一定能看到刚写的行（否则会发出「事件到了、计数没变」的假事件）。
-      RETURNING pg_notify('run_progress', r.id::text)`,
-    [runId],
-  );
+  await withTransaction(async (client: PoolClient) => {
+    // 先拿父行 FOR UPDATE 行锁，再统计 eval_case_results：
+    // 防止高并发 READ COMMITTED 下先算旧快照再拿锁把已递增计数倒退覆盖。
+    const lock = await client.query<{ status: string }>(
+      `SELECT status FROM eval_runs WHERE id = $1 FOR UPDATE`,
+      [runId],
+    );
+    if (lock.rows[0]?.status !== 'RUNNING') return;
+    await client.query(
+      `UPDATE eval_runs r
+          SET succeeded_cases = s.succeeded,
+              failed_cases    = s.failed,
+              skipped_cases   = s.skipped
+         FROM (
+           SELECT count(*) FILTER (WHERE status = 'OK')      AS succeeded,
+                  count(*) FILTER (WHERE status <> 'OK')     AS failed,
+                  count(*) FILTER (WHERE status = 'SKIPPED') AS skipped
+             FROM eval_case_results
+            WHERE eval_run_id = $1
+         ) s
+        WHERE r.id = $1 AND r.status = 'RUNNING'
+        RETURNING pg_notify('run_progress', r.id::text)`,
+      [runId],
+    );
+  });
 }

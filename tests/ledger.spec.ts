@@ -23,8 +23,13 @@ import * as ledgerRoute from '../app/api/ledger/route.js';
 
 const DB_URL = process.env['DATABASE_URL'];
 const BASE = 'http://localhost:3000';
-const FROM = '2026-11-01T00:00:00Z';
-const TO = '2026-11-30T23:59:59Z';
+const NOW_MS = Date.now();
+const DAY_MS = 86_400_000;
+const FROM = new Date(NOW_MS - 45 * DAY_MS).toISOString();
+const TO = new Date(NOW_MS + 5 * DAY_MS).toISOString();
+const IN_WINDOW_PAST_ISO = new Date(NOW_MS - 10 * DAY_MS).toISOString();
+const IN_WINDOW_PAST_BUCKET = IN_WINDOW_PAST_ISO.slice(0, 10);
+const OUT_OF_WINDOW_ISO = new Date(NOW_MS - 90 * DAY_MS).toISOString();
 
 function req(query: string): NextRequest {
   return new NextRequest(`${BASE}/api/ledger?${query}`);
@@ -170,7 +175,7 @@ describe('GET /api/ledger · 成本台账聚合（US-019 四维）', () => {
       datasetVersionId: w.datasetVersionId,
       targetVersionId: tvId,
       costTarget: 3,
-      createdAt: '2026-11-05T10:00:00Z',
+      createdAt: IN_WINDOW_PAST_ISO,
     });
 
     const body = CostLedgerResponse.parse(
@@ -179,7 +184,7 @@ describe('GET /api/ledger · 成本台账聚合（US-019 四维）', () => {
     expect(body.items).toHaveLength(2);
     const keys = body.items.map((r) => r.dimensionKey).sort();
     expect(keys[0]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(keys).toContain('2026-11-05');
+    expect(keys).toContain(IN_WINDOW_PAST_BUCKET);
   });
 
   it('fixture provider 行必须排除（milestones §5.3 台账口径红线）', async () => {
@@ -286,13 +291,13 @@ describe('GET /api/ledger · 成本台账聚合（US-019 四维）', () => {
       datasetVersionId: w.datasetVersionId,
       targetVersionId: tvId,
       costTarget: 7,
-      createdAt: '2026-10-15T10:00:00Z',
+      createdAt: OUT_OF_WINDOW_ISO,
     });
 
     const body = CostLedgerResponse.parse(
       await (await ledgerRoute.GET(req(`from=${FROM}&to=${TO}&dimension=model`))).json(),
     );
-    expect(body.summary.costTotal).toBe(2); // 10 月的 7 不进 11 月窗口
+    expect(body.summary.costTotal).toBe(2); // 窗外 90 天前的 7 不进本窗口
 
     const missing = await ledgerRoute.GET(req('dimension=model'));
     expect(missing.status).toBe(400);
