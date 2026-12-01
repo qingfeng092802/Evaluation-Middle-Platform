@@ -241,3 +241,33 @@ export const RetrievalReadiness = z.object({
   totalCount: z.number().int().min(0),
 });
 export type RetrievalReadiness = z.infer<typeof RetrievalReadiness>;
+
+// ---------------------------------------------------------------------------
+// M7 阶段一 · AI 合成评测集（PG-05）
+// ---------------------------------------------------------------------------
+
+/** 合成评测集请求体（`POST /api/datasets/synthesize`）。 */
+export const SynthesizeRequest = z.object({
+  /** 长文本 / RAG 上下文 / 行业背景与 JD，不可为空白。 */
+  context: z
+    .string()
+    .max(50_000)
+    .refine((v) => v.trim().length > 0, { message: '上下文背景文本不可为空白' }),
+  /** 期望生成的问答对数量，默认 5，上限 30。 */
+  count: z.number().int().min(1).max(30).default(5),
+  /** 可选指定模型厂商；省略时优先选用活跃非 fixture 厂商，再回退 .env SCNET_* 凭据。 */
+  modelProviderId: Uuid.optional(),
+  /** 可选指定模型 ID；未传时使用厂商配置或环境变量默认模型。 */
+  modelId: z.string().min(1).max(120).optional(),
+});
+export type SynthesizeRequest = z.infer<typeof SynthesizeRequest>;
+
+/** 合成评测集响应体：可直接下载或送入 `/api/datasets/imports/validate`。 */
+export const SynthesizeResponse = z.object({
+  jsonl: z.string(),
+  count: z.number().int().min(0),
+  modelId: z.string().min(1),
+  tokensIn: z.number().int().min(0),
+  tokensOut: z.number().int().min(0),
+});
+export type SynthesizeResponse = z.infer<typeof SynthesizeResponse>;

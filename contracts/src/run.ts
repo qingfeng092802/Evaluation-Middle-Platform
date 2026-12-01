@@ -223,6 +223,72 @@ export const EvalRunDetail = EvalRun.extend({
 export type EvalRunDetail = z.infer<typeof EvalRunDetail>;
 
 // ---------------------------------------------------------------------------
+// M7 阶段一 · 人工标注与 Cohen's Kappa 一致性校准（PG-03 / PG-04）
+// ---------------------------------------------------------------------------
+
+/** 人工盲评二元判定（对齐 `0027` 的 `verdict`）。 */
+export const HumanLabelValue = z.enum(['good', 'bad']);
+export type HumanLabelValue = z.infer<typeof HumanLabelValue>;
+
+/** 缺陷严重度（对齐 `0015` `ck_case_human_labels_severity`）。 */
+export const HumanLabelSeverity = z.enum(['low', 'medium', 'high']);
+export type HumanLabelSeverity = z.infer<typeof HumanLabelSeverity>;
+
+/** 人工打标入参（`POST /api/runs/{runId}/cases/{caseKey}/human-label`）。 */
+export const HumanLabelCreate = z.object({
+  label: HumanLabelValue,
+  note: z.string().max(1000).optional(),
+  severity: HumanLabelSeverity.optional(),
+});
+export type HumanLabelCreate = z.infer<typeof HumanLabelCreate>;
+
+/** 单条人工打标记录（只增不改留痕）。 */
+export const CaseHumanLabel = z.object({
+  id: Uuid,
+  evalRunId: Uuid,
+  evalCaseResultId: Uuid,
+  caseKey: z.string().min(1),
+  label: HumanLabelValue,
+  note: z.string().nullable(),
+  severity: HumanLabelSeverity.nullable(),
+  labeledBy: z.string().min(1),
+  labeledAt: IsoDateTime,
+});
+export type CaseHumanLabel = z.infer<typeof CaseHumanLabel>;
+
+/** 机评（score >= threshold）与人工（good/bad）四格混淆矩阵。 */
+export const CalibrationConfusionMatrix = z.object({
+  tp: z.number().int().min(0),
+  fp: z.number().int().min(0),
+  fn: z.number().int().min(0),
+  tn: z.number().int().min(0),
+});
+export type CalibrationConfusionMatrix = z.infer<typeof CalibrationConfusionMatrix>;
+
+/** 校准计算状态：无有效配对样本或分母 1 - Pe == 0 时不得返回 NaN。 */
+export const CalibrationStatus = z.enum([
+  'COMPUTED',
+  'INSUFFICIENT_DATA',
+  'ZERO_VARIANCE',
+]);
+export type CalibrationStatus = z.infer<typeof CalibrationStatus>;
+
+/** Run 级 Kappa 一致性校准响应（`GET /api/runs/{runId}/calibration`）。 */
+export const RunCalibrationResponse = z.object({
+  runId: Uuid,
+  threshold: z.number().min(0).max(1),
+  status: CalibrationStatus,
+  kappa: z.number().min(-1).max(1).nullable(),
+  observedAgreement: z.number().min(0).max(1).nullable(),
+  expectedAgreement: z.number().min(0).max(1).nullable(),
+  labeledCount: z.number().int().min(0),
+  scoreableCount: z.number().int().min(0),
+  confusionMatrix: CalibrationConfusionMatrix,
+  labelsByCaseKey: z.record(z.string(), HumanLabelValue),
+});
+export type RunCalibrationResponse = z.infer<typeof RunCalibrationResponse>;
+
+// ---------------------------------------------------------------------------
 // CaseResult（只读）
 // ---------------------------------------------------------------------------
 
@@ -259,6 +325,8 @@ export const EvalCaseResult = z
     /** 完整保存每个算子结论，冲突不隐藏。 */
     operatorScores: OperatorScoreList.nullable(),
     judgeReasoning: z.string().nullable(),
+    /** M7 阶段一：该 Case 最新一次有效人工判定（未标注时为 null；兼容旧响应省略）。 */
+    humanLabel: HumanLabelValue.nullable().optional(),
 
     latencyMs: z.number().int().min(0).nullable(),
     tokensIn: z.number().int().min(0),

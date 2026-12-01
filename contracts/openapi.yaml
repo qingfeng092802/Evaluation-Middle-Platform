@@ -220,6 +220,23 @@ paths:
                   items: { type: array, items: { $ref: '#/components/schemas/EvalCaseResult' } }
                   page: { $ref: '#/components/schemas/PageMeta' }
 
+  /api/runs/{runId}/calibration:
+    get:
+      tags: [runs]
+      summary: Run 级人机一致性 Cohen's Kappa 校准（M7 阶段一 · PG-03）
+      description: |
+        对比每个已人工标注 Case 的最新判定（good/bad）与机评得分（score >= 0.6）。
+        无有效配对样本或分母 1 - Pe == 0 时返回 kappa=null。
+      parameters:
+        - $ref: '#/components/parameters/runId'
+      responses:
+        '200':
+          description: 校准统计与各 Case 最新人工判定映射
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RunCalibrationResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   # ---------------------------------------------------------------- cases
   /api/runs/{runId}/cases/{caseKey}:
     get:
@@ -241,6 +258,31 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CaseDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/runs/{runId}/cases/{caseKey}/human-label:
+    post:
+      tags: [cases]
+      summary: 写入人工盲评打标（M7 阶段一 · 只增不改）
+      description: 向 `case_human_labels` 追加一条不可变人工判定记录（good/bad）。
+      parameters:
+        - $ref: '#/components/parameters/runId'
+        - name: caseKey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HumanLabelCreate' }
+      responses:
+        '201':
+          description: 已追加人工标注
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseHumanLabel' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   # ---------------------------------------------------------------- stream
@@ -430,6 +472,25 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ImportValidationReport' }
+
+  /api/datasets/synthesize:
+    post:
+      tags: [datasets]
+      summary: AI 合成问答对 JSONL（M7 阶段一 · PG-05）
+      description: 接收长文本/RAG 上下文背景，调用真实大模型生成符合平台导入校验的 JSONL 文本。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SynthesizeRequest' }
+      responses:
+        '200':
+          description: 合成成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SynthesizeResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '502': { description: 上游大模型网关不可用 }
 
   # ---------------------------------------------------------------- targets
   /api/targets:
@@ -1468,6 +1529,7 @@ components:
               weight: { type: number }
               reason: { type: [string, 'null'] }
         judgeReasoning: { type: [string, 'null'] }
+        humanLabel: { type: [string, 'null'], enum: [good, bad, null] }
         latencyMs: { type: [integer, 'null'] }
         tokensIn: { type: integer }
         tokensOut: { type: integer }
@@ -1490,6 +1552,56 @@ components:
           oneOf:
             - $ref: '#/components/schemas/EvalCaseResult'
             - type: 'null'
+        humanLabel:
+          oneOf:
+            - $ref: '#/components/schemas/CaseHumanLabel'
+            - type: 'null'
+
+    HumanLabelCreate:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string, enum: [good, bad] }
+        note: { type: string, maxLength: 1000 }
+        severity: { type: string, enum: [low, medium, high] }
+
+    CaseHumanLabel:
+      type: object
+      required: [id, evalRunId, evalCaseResultId, caseKey, label, labeledBy, labeledAt]
+      properties:
+        id: { type: string, format: uuid }
+        evalRunId: { type: string, format: uuid }
+        evalCaseResultId: { type: string, format: uuid }
+        caseKey: { type: string }
+        label: { type: string, enum: [good, bad] }
+        note: { type: [string, 'null'] }
+        severity: { type: [string, 'null'], enum: [low, medium, high, null] }
+        labeledBy: { type: string }
+        labeledAt: { type: string, format: date-time }
+
+    RunCalibrationResponse:
+      type: object
+      required: [runId, threshold, status, kappa, observedAgreement, expectedAgreement, labeledCount, scoreableCount, confusionMatrix, labelsByCaseKey]
+      properties:
+        runId: { type: string, format: uuid }
+        threshold: { type: number, minimum: 0, maximum: 1 }
+        status: { type: string, enum: [COMPUTED, INSUFFICIENT_DATA, ZERO_VARIANCE] }
+        kappa: { type: [number, 'null'], minimum: -1, maximum: 1 }
+        observedAgreement: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        expectedAgreement: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        labeledCount: { type: integer, minimum: 0 }
+        scoreableCount: { type: integer, minimum: 0 }
+        confusionMatrix:
+          type: object
+          required: [tp, fp, fn, tn]
+          properties:
+            tp: { type: integer, minimum: 0 }
+            fp: { type: integer, minimum: 0 }
+            fn: { type: integer, minimum: 0 }
+            tn: { type: integer, minimum: 0 }
+        labelsByCaseKey:
+          type: object
+          additionalProperties: { type: string, enum: [good, bad] }
 
     RunPreflight:
       type: object
@@ -1641,6 +1753,25 @@ components:
               line: { type: integer, minimum: 1 }
               field: { type: string }
               message: { type: string }
+
+    SynthesizeRequest:
+      type: object
+      required: [context]
+      properties:
+        context: { type: string, maxLength: 50000 }
+        count: { type: integer, minimum: 1, maximum: 30, default: 5 }
+        modelProviderId: { type: string, format: uuid }
+        modelId: { type: string, maxLength: 120 }
+
+    SynthesizeResponse:
+      type: object
+      required: [jsonl, count, modelId, tokensIn, tokensOut]
+      properties:
+        jsonl: { type: string }
+        count: { type: integer, minimum: 0 }
+        modelId: { type: string }
+        tokensIn: { type: integer, minimum: 0 }
+        tokensOut: { type: integer, minimum: 0 }
 
     Target:
       type: object

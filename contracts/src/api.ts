@@ -34,6 +34,8 @@ import {
   DatasetVersionDetail,
   ImportValidationReport,
   RetrievalReadiness,
+  SynthesizeRequest,
+  SynthesizeResponse,
 } from './dataset.js';
 import {
   Baseline,
@@ -67,11 +69,14 @@ import {
   CostLedgerSummary,
 } from './provider.js';
 import {
+  CaseHumanLabel,
   EvalCaseResult,
   EvalRun,
   EvalRunCancel,
   EvalRunCreate,
   EvalRunDetail,
+  HumanLabelCreate,
+  RunCalibrationResponse,
 } from './run.js';
 import { Target, TargetCreate, TargetUpdate, TargetVersion } from './target.js';
 
@@ -227,6 +232,8 @@ export const CaseDetailResponse = z.object({
   hasBaseline: z.boolean(),
   /** 双栏 Diff 的基线侧结果；无基线时为 null。 */
   baselineResult: EvalCaseResult.nullable(),
+  /** M7 阶段一：该 Case 最新一次人工打标记录（未标注时为 null；兼容旧响应省略）。 */
+  humanLabel: CaseHumanLabel.nullable().optional(),
 });
 export type CaseDetailResponse = z.infer<typeof CaseDetailResponse>;
 
@@ -402,3 +409,9 @@ export type RegressionGateUpdateBody = z.infer<typeof RegressionGateUpdate>;
 export type BaselineNominateBody = z.infer<typeof BaselineNominate>;
 export type BaselineDecisionBody = z.infer<typeof BaselineDecision>;
 export type BaselineResolutionView = z.infer<typeof BaselineResolution>;
+
+export type SynthesizeRequestBody = z.infer<typeof SynthesizeRequest>;
+export type SynthesizeResponseView = z.infer<typeof SynthesizeResponse>;
+export type HumanLabelCreateBody = z.infer<typeof HumanLabelCreate>;
+export type CaseHumanLabelView = z.infer<typeof CaseHumanLabel>;
+export type RunCalibrationResponseView = z.infer<typeof RunCalibrationResponse>;

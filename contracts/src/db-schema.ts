@@ -115,6 +115,26 @@ export const CROSS_CUTTING_MIGRATIONS = [
     file: '0023_eval_runs_cancel.sql',
     purpose: 'eval_runs.cancel_requested (Q3 cooperative cancel channel)',
   },
+  {
+    no: 24,
+    file: '0024_delivery_status_skipped_event.sql',
+    purpose: 'webhook_deliveries status enum SKIPPED_EVENT (M5 Batch 2)',
+  },
+  {
+    no: 25,
+    file: '0025_dispatch_channel_github.sql',
+    purpose: 'outbound_dispatch_logs channel_kind github (M5 Batch 3)',
+  },
+  {
+    no: 26,
+    file: '0026_outbound_gate_id_nullable.sql',
+    purpose: 'outbound_dispatch_logs.gate_id nullable for github run status (M5 Batch 3)',
+  },
+  {
+    no: 27,
+    file: '0027_case_human_labels_calibration.sql',
+    purpose: 'case_human_labels calibration columns (eval_run_id, case_key, verdict) (M7 Phase 1)',
+  },
 ] as const;
 
 /**
