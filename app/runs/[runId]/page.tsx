@@ -2,13 +2,16 @@
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronRight } from 'lucide-react';
+import { Check, ChevronRight, Info, X } from 'lucide-react';
 import {
   CaseDetailResponse,
+  CaseHumanLabel,
   EvalCaseResultListResponse,
   EvalRunDetail,
+  RunCalibrationResponse,
 } from '@eval-platform/contracts';
-import type { EvalCaseResult } from '@eval-platform/contracts';
+import type { EvalCaseResult, HumanLabelValue } from '@eval-platform/contracts';
+import { apiPost } from '@/lib/ui/client';
 import { AppShellWithTheme } from '@/components/shell/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,6 +49,7 @@ import {
   caseKeyLabel,
   caseStatusLabel,
   caseStatusTone,
+  kappaCardOf,
   metricCardsOf,
   operatorScoresSummary,
   reproducibilityRows,
@@ -96,6 +100,16 @@ export default function RunDetailPage(): React.ReactElement {
       ? null
       : `/api/runs/${runId}/cases?limit=200&sortBy=score&order=${order}`,
   );
+  const calibration = useApi(
+    RunCalibrationResponse,
+    runId === '' ? null : `/api/runs/${runId}/calibration`,
+  );
+
+  const [labelOverrides, setLabelOverrides] = React.useState<
+    Readonly<Record<string, HumanLabelValue>>
+  >({});
+  const [labelingKey, setLabelingKey] = React.useState<string | null>(null);
+  const [labelError, setLabelError] = React.useState<string | null>(null);
 
   /**
    * 当前明细表顺序下的 case key 列表（`J`/`K` 的导航依据）。
@@ -202,14 +216,51 @@ export default function RunDetailPage(): React.ReactElement {
   // 进而每帧触发一次 ref 同步 effect。
   const reloadRun = run.reload;
   const reloadCases = cases.reload;
+  const reloadCalibration = calibration.reload;
   const onResync = React.useCallback(() => {
     reloadRun();
   }, [reloadRun]);
   const onTerminal = React.useCallback(() => {
     reloadRun();
     reloadCases();
-  }, [reloadRun, reloadCases]);
+    reloadCalibration();
+  }, [reloadRun, reloadCases, reloadCalibration]);
   const stream = useRunStream(runId, streamEnabled, { onResync, onTerminal });
+
+  const effectiveHumanLabel = React.useCallback(
+    (caseKey: string, fallback?: HumanLabelValue | null): HumanLabelValue | null => {
+      return (
+        labelOverrides[caseKey] ??
+        calibration.data?.labelsByCaseKey[caseKey] ??
+        fallback ??
+        null
+      );
+    },
+    [labelOverrides, calibration.data],
+  );
+
+  const submitHumanLabel = React.useCallback(
+    async (caseKey: string, label: HumanLabelValue): Promise<void> => {
+      if (runId === '') return;
+      setLabelingKey(caseKey);
+      setLabelError(null);
+      try {
+        await apiPost(
+          CaseHumanLabel,
+          `/api/runs/${runId}/cases/${encodeURIComponent(caseKey)}/human-label`,
+          { label },
+        );
+        setLabelOverrides((prev) => ({ ...prev, [caseKey]: label }));
+        reloadCalibration();
+        reloadCases();
+      } catch (err) {
+        setLabelError(err instanceof Error ? err.message : '人工打标失败');
+      } finally {
+        setLabelingKey(null);
+      }
+    },
+    [runId, reloadCalibration, reloadCases],
+  );
 
   /**
    * 明细表按 **SSE 的 10% 里程碑**刷新，而不是既有的 2s 定时轮询，也不是每来一条
@@ -307,6 +358,57 @@ export default function RunDetailPage(): React.ReactElement {
         cell: (r) => <CaseStatusBadge status={r.status} />,
       },
       {
+        id: 'humanLabel',
+        header: '人工质检',
+        cell: (r) => {
+          const activeLabel = effectiveHumanLabel(r.caseKey, r.humanLabel ?? null);
+          const busy = labelingKey === r.caseKey;
+          return (
+            <div
+              className="inline-flex items-center gap-1 whitespace-nowrap"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                aria-pressed={activeLabel === 'good'}
+                className={
+                  activeLabel === 'good'
+                    ? 'h-7 border-eval-pass-border bg-eval-pass-bg px-2 text-xs text-eval-pass hover:bg-eval-pass-bg'
+                    : 'h-7 px-2 text-xs text-muted-foreground'
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void submitHumanLabel(r.caseKey, 'good');
+                }}
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" /> 通过
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                aria-pressed={activeLabel === 'bad'}
+                className={
+                  activeLabel === 'bad'
+                    ? 'h-7 border-eval-fail-border bg-eval-fail-bg px-2 text-xs text-eval-fail hover:bg-eval-fail-bg'
+                    : 'h-7 px-2 text-xs text-muted-foreground'
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void submitHumanLabel(r.caseKey, 'bad');
+                }}
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" /> 不通过
+              </Button>
+            </div>
+          );
+        },
+      },
+      {
         id: 'actions',
         header: '操作',
         cell: (r) => (
@@ -324,7 +426,7 @@ export default function RunDetailPage(): React.ReactElement {
         srOnlyHeader: '（打开该条 Case 的诊断抽屉）',
       },
     ],
-    [openCase],
+    [openCase, effectiveHumanLabel, labelingKey, submitHumanLabel],
   );
 
   if (run.loading) {
@@ -353,6 +455,7 @@ export default function RunDetailPage(): React.ReactElement {
   }
 
   const cards = metricCardsOf(detail);
+  const kappaView = kappaCardOf(calibration.data);
   // 断线的那一瞬间起，进度条上的数字就是「最后一次成功读到的库里的值」。
   // 优先用 SSE 的计数，因为它是回查数据库得来、且在事件之间也是真实值；
   // 流还没送来快照时（首帧之前）回落到详情接口的计数，避免先闪一个 0 / N。
@@ -405,7 +508,7 @@ export default function RunDetailPage(): React.ReactElement {
         </div>
 
         {/* ---- 区域 2 · 汇总指标卡 ---- */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {cards.map((card) => (
             <div
               key={card.key}
@@ -425,6 +528,30 @@ export default function RunDetailPage(): React.ReactElement {
               </span>
             </div>
           ))}
+          <div
+            className="flex flex-col gap-1 rounded-lg border border-border bg-card px-3 py-2.5 shadow-card"
+            title={kappaView.tooltip}
+            data-testid="kappa-metric-card"
+          >
+            <div className="flex items-center justify-between gap-1 text-2xs uppercase tracking-wider text-subtle">
+              <span>Kappa 一致性</span>
+              <span
+                className="inline-flex items-center text-muted-foreground"
+                title={kappaView.tooltip}
+                aria-label={kappaView.tooltip}
+              >
+                <Info className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="num-mono text-sm font-bold tracking-tight text-foreground">
+                {kappaView.value}
+              </span>
+              <span className="num truncate text-2xs text-muted-foreground">
+                {kappaView.subtext}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* ---- 区域 3 · 运行中条（数据源：SSE） ---- */}
@@ -472,6 +599,12 @@ export default function RunDetailPage(): React.ReactElement {
         </div>
 
         {/* ---- 区域 5 · 明细表 ---- */}
+        {labelError !== null ? (
+          <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-xs text-eval-fail shadow-card">
+            {labelError}
+          </div>
+        ) : null}
+
         {cases.error !== null ? (
           <div className="rounded-md border border-eval-fail-border bg-eval-fail-bg px-3 py-2 text-sm text-eval-fail shadow-card">
             明细加载失败：{cases.error.message}
@@ -509,6 +642,9 @@ export default function RunDetailPage(): React.ReactElement {
               <CaseInspector
                 runId={runId}
                 caseKey={openCaseKey}
+                currentHumanLabel={effectiveHumanLabel(openCaseKey)}
+                labeling={labelingKey === openCaseKey}
+                onLabel={submitHumanLabel}
                 // 只有一条时上/下一条按钮没有意义（点哪都是自己）。
                 onPrev={caseKeys.length > 1 ? () => stepCase(-1) : null}
                 onNext={caseKeys.length > 1 ? () => stepCase(1) : null}
@@ -624,11 +760,17 @@ function CaseStatusBadge({
 function CaseInspector({
   runId,
   caseKey,
+  currentHumanLabel,
+  labeling,
+  onLabel,
   onPrev,
   onNext,
 }: {
   runId: string;
   caseKey: string;
+  currentHumanLabel: HumanLabelValue | null;
+  labeling: boolean;
+  onLabel: (caseKey: string, label: HumanLabelValue) => Promise<void>;
   /** `null` ⇒ 只有一条 case，不给可点而无反应的按钮。 */
   onPrev: (() => void) | null;
   onNext: (() => void) | null;
@@ -638,6 +780,7 @@ function CaseInspector({
     `/api/runs/${runId}/cases/${encodeURIComponent(caseKey)}`,
   );
   const data = detail.data;
+  const resolvedLabel = currentHumanLabel ?? data?.humanLabel?.label ?? data?.result.humanLabel ?? null;
 
   return (
     <>
@@ -648,7 +791,7 @@ function CaseInspector({
           </span>
         </SheetTitle>
         <SheetDescription>
-          单条 Case 全貌。本页只读：无改判、无回流。
+          单条 Case 全貌。可结合输入、参考答案与模型输出完成人工质检。
         </SheetDescription>
 
         {/*
@@ -847,8 +990,50 @@ function CaseInspector({
         )}
       </SheetBody>
 
-      {/* PG-04：抽屉里只有「关闭」 */}
-      <div className="shrink-0 border-t border-border px-4 py-2">
+      {/* PG-04：底部操作条含人工质检与关闭 */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2">
+        <div className="flex items-center gap-1.5">
+          <span className="text-2xs text-muted-foreground">人工质检</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={labeling}
+            aria-pressed={resolvedLabel === 'good'}
+            className={
+              resolvedLabel === 'good'
+                ? 'border-eval-pass-border bg-eval-pass-bg text-eval-pass hover:bg-eval-pass-bg'
+                : ''
+            }
+            onClick={() => {
+              void onLabel(caseKey, 'good').then(() => {
+                detail.reload();
+              });
+            }}
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden="true" /> 通过
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={labeling}
+            aria-pressed={resolvedLabel === 'bad'}
+            className={
+              resolvedLabel === 'bad'
+                ? 'border-eval-fail-border bg-eval-fail-bg text-eval-fail hover:bg-eval-fail-bg'
+                : ''
+            }
+            onClick={() => {
+              void onLabel(caseKey, 'bad').then(() => {
+                detail.reload();
+              });
+            }}
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" /> 不通过
+          </Button>
+        </div>
+
         <SheetClose asChild>
           <Button type="button" variant="outline" size="sm">
             关闭

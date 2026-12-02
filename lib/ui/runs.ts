@@ -10,6 +10,7 @@ import type {
   EvalRun,
   ImportIssue,
   Reproducibility,
+  RunCalibrationResponse,
   RunPreflight,
 } from '@eval-platform/contracts';
 import { isTerminalRunStatus } from '@eval-platform/contracts';
@@ -226,6 +227,60 @@ export function metricCardsOf(run: {
   ];
 
   return ordered.map((c) => ({ ...c, primary: c.key === primaryKey, numeric: true }));
+}
+
+export interface KappaCardView {
+  readonly value: string;
+  readonly subtext: string;
+  readonly tooltip: string;
+  readonly computed: boolean;
+}
+
+/**
+ * `PG-03` 顶部「Kappa 一致性」指标卡展示口径（M7 阶段一）。
+ *
+ * `INSUFFICIENT_DATA` 与 `ZERO_VARIANCE`（分母 `1 - Pe == 0`）统一渲染 `--`，
+ * 并提供明确 Tooltip 说明，不把未定义状态伪装成 0 或 1。
+ */
+export function kappaCardOf(calibration: RunCalibrationResponse | null): KappaCardView {
+  if (calibration === null) {
+    return {
+      value: EMPTY,
+      subtext: '暂无校准数据',
+      tooltip: '暂无一致率校准数据（或尚未加载完成）',
+      computed: false,
+    };
+  }
+  if (calibration.status === 'INSUFFICIENT_DATA') {
+    return {
+      value: '--',
+      subtext: `0/${String(calibration.scoreableCount)} 条样本`,
+      tooltip: '暂无有效人工标注样本：需至少 1 条同时具备机评有效分与人工判定的样本方可计算 κ。',
+      computed: false,
+    };
+  }
+  if (calibration.status === 'ZERO_VARIANCE' || calibration.kappa === null) {
+    const po =
+      calibration.observedAgreement === null ? EMPTY : calibration.observedAgreement.toFixed(3);
+    return {
+      value: '--',
+      subtext: `${String(calibration.labeledCount)} 条样本 · Po=${po}`,
+      tooltip: '单侧零方差（人工判定与机评全落同一类别，分母 1 - Pe = 0 无法定义 κ）',
+      computed: false,
+    };
+  }
+
+  const po =
+    calibration.observedAgreement === null ? EMPTY : calibration.observedAgreement.toFixed(3);
+  const pe =
+    calibration.expectedAgreement === null ? EMPTY : calibration.expectedAgreement.toFixed(3);
+
+  return {
+    value: calibration.kappa.toFixed(4),
+    subtext: `${String(calibration.labeledCount)}/${String(calibration.scoreableCount)} 条样本`,
+    tooltip: `Cohen's κ（机评阈值 >= ${String(calibration.threshold)}）：观测一致率 Po=${po}，偶然一致率 Pe=${pe}`,
+    computed: true,
+  };
 }
 
 // ---------------------------------------------------------------------------

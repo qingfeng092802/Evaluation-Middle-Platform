@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import {
   DatasetListResponse,
   DatasetVersionDetail,
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
 import { datasetsTableColumns } from '@/components/datasets/datasets-table-columns';
+import { SynthesizeDatasetDialog } from '@/components/datasets/synthesize-dialog';
 import { Input, Label, Select, Textarea } from '@/components/ui/input';
 import { apiPost } from '@/lib/ui/client';
 import { useApi } from '@/lib/ui/use-api';
@@ -42,6 +43,11 @@ import { importIssueLine, importSummary } from '@/lib/ui/runs';
 export default function DatasetsPage(): React.ReactElement {
   const datasets = useApi(DatasetListResponse, '/api/datasets?limit=50');
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
+  const [synthesizeOpen, setSynthesizeOpen] = React.useState(false);
+  const [synthesizedDraft, setSynthesizedDraft] = React.useState<{
+    readonly text: string;
+    readonly nonce: number;
+  } | null>(null);
 
   const columns = React.useMemo(
     () =>
@@ -56,11 +62,21 @@ export default function DatasetsPage(): React.ReactElement {
     <AppShellWithTheme
       breadcrumbs={[{ label: '评测集', href: '/datasets' }]}
       actions={
-        <Button asChild size="sm">
-          <a href="#upload-panel">
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> 导入评测集
-          </a>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSynthesizeOpen(true)}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> AI 合成题目
+          </Button>
+          <Button asChild size="sm">
+            <a href="#upload-panel">
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> 导入评测集
+            </a>
+          </Button>
+        </div>
       }
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
@@ -97,11 +113,20 @@ export default function DatasetsPage(): React.ReactElement {
 
         <UploadPanel
           datasets={datasets.data?.items ?? []}
+          draft={synthesizedDraft}
           onCommitted={() => {
             datasets.reload();
           }}
         />
       </div>
+
+      <SynthesizeDatasetDialog
+        open={synthesizeOpen}
+        onOpenChange={setSynthesizeOpen}
+        onApplyToImport={(jsonl) => {
+          setSynthesizedDraft({ text: jsonl, nonce: Date.now() });
+        }}
+      />
     </AppShellWithTheme>
   );
 }
@@ -271,9 +296,11 @@ function VersionPreview({
  */
 function UploadPanel({
   datasets,
+  draft,
   onCommitted,
 }: {
   datasets: readonly Dataset[];
+  draft?: { readonly text: string; readonly nonce: number } | null;
   onCommitted: () => void;
 }): React.ReactElement {
   const [targetId, setTargetId] = React.useState<string>('');
@@ -283,6 +310,15 @@ function UploadPanel({
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (draft === undefined || draft === null) return;
+    setContent(draft.text);
+    setFilename('synthesized-cases.jsonl');
+    setReport(null);
+    setError(null);
+    setDone(null);
+  }, [draft]);
 
   // 默认选第一个评测集，但**不覆盖**用户已经选过的值。
   const effectiveId = targetId !== '' ? targetId : (datasets[0]?.id ?? '');

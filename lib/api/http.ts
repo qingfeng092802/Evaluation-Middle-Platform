@@ -66,6 +66,17 @@ export class UnauthorizedError extends Error {
   }
 }
 
+/** 上游模型网关不可用或响应失败（502 `GATEWAY_UNAVAILABLE`）。 */
+export class GatewayUnavailableError extends Error {
+  constructor(
+    message: string,
+    readonly details?: Record<string, unknown>,
+  ) {
+    super(message);
+    this.name = 'GatewayUnavailableError';
+  }
+}
+
 interface ErrorBody {
   error: {
     code: ErrorCode;
@@ -122,6 +133,13 @@ export function toErrorResponse(err: unknown): NextResponse<ErrorBody> {
 
   if (err instanceof UnauthorizedError) {
     return NextResponse.json(envelope('UNAUTHORIZED', err.message, id, err.details), { status: 401 });
+  }
+
+  if (err instanceof GatewayUnavailableError) {
+    return NextResponse.json(
+      envelope('GATEWAY_UNAVAILABLE', err.message, id, err.details),
+      { status: 502 },
+    );
   }
 
   if (err instanceof BlockedError) {

@@ -9,19 +9,30 @@
  */
 import type {
   CaseDetailResponse,
+  CaseHumanLabel,
   EvalCaseResult,
   EvalRun,
   EvalRunDetail,
+  HumanLabelValue,
+  RunCalibrationResponse,
   RunPreflight,
 } from '@eval-platform/contracts';
-import { EvalCaseResultListQuery, EvalRunCancel, Uuid } from '@eval-platform/contracts';
+import { EvalCaseResultListQuery, EvalRunCancel, HumanLabelCreate, Uuid } from '@eval-platform/contracts';
 import { getRun, getRunDetail, listRuns, requestCancel } from '../../../db/repo/evalRuns.js';
 import { getResultByKey, listResults } from '../../../db/repo/evalCaseResults.js';
+import {
+  getLatestHumanLabelForCaseResult,
+  insertHumanLabel,
+  listRunCalibrationInputs,
+} from '../../../db/repo/humanLabels.js';
 import { getCaseByKey, getRetrievalReadiness, getVersionById } from '../../../db/repo/datasets.js';
 import { hasActiveProvider } from '../../../db/repo/modelProviders.js';
+import { computeCohensKappa, DEFAULT_CALIBRATION_THRESHOLD } from '../../calibration/kappa.js';
 import { evaluatePreflight } from '../../preflight/index.js';
 import { createEvalRun } from '../../runner/create-run.js';
-import { ConflictError, NotFoundError } from '../http.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../http.js';
+
+const CREATED_BY = process.env['APP_CREATED_BY'] ?? 'm1-local';
 
 /** `PG-01` 横幅 / `PG-02` 步骤 3：三条依赖的当前状态。 */
 export async function preflight(opts: {
@@ -118,14 +129,81 @@ export async function getCaseDetailOrThrow(
   // 基线侧：M1 的对比对象是「同一 datasetVersion 的另一条 run」，
   // 逐条对齐靠 case_key（R-2 保证跨版本稳定）。
   const baselineRunId = detail.baselineRunId;
-  const baselineResult =
-    baselineRunId === null ? null : await getResultByKey(baselineRunId, caseKey);
+  const [baselineResult, humanLabel] = await Promise.all([
+    baselineRunId === null ? Promise.resolve(null) : getResultByKey(baselineRunId, caseKey),
+    getLatestHumanLabelForCaseResult(result.id, runId, caseKey),
+  ]);
 
   return {
     result,
     datasetCase,
     hasBaseline: baselineResult !== null,
     baselineResult,
+    humanLabel,
+  };
+}
+
+/** M7 阶段一：追加一条人工盲评记录（只增不改，不修改既有历史记录）。 */
+export async function labelRunCase(
+  runId: string,
+  caseKey: string,
+  raw: unknown,
+): Promise<CaseHumanLabel> {
+  const id = Uuid.parse(runId);
+  const key = caseKey.trim();
+  if (key === '') throw new BadRequestError('caseKey 不可为空白');
+
+  const body = HumanLabelCreate.parse(raw);
+  await getRunOrThrow(id);
+
+  const result = await getResultByKey(id, key);
+  if (!result) throw new NotFoundError('该 Case 在本运行中尚无结果');
+
+  return insertHumanLabel({
+    evalRunId: id,
+    evalCaseResultId: result.id,
+    caseKey: key,
+    label: body.label,
+    note: body.note,
+    severity: body.severity,
+    labeledBy: CREATED_BY,
+  });
+}
+
+/** M7 阶段一：计算当前 run 人机一致性 Cohen's Kappa（score >= 0.6 vs human good/bad）。 */
+export async function getRunCalibration(runId: string): Promise<RunCalibrationResponse> {
+  const id = Uuid.parse(runId);
+  await getRunOrThrow(id);
+
+  const rows = await listRunCalibrationInputs(id);
+  const pairs: { score: number; humanLabel: HumanLabelValue }[] = [];
+  const labelsByCaseKey: Record<string, HumanLabelValue> = {};
+  let scoreableCount = 0;
+
+  for (const row of rows) {
+    if (row.humanLabel !== null) {
+      labelsByCaseKey[row.caseKey] = row.humanLabel;
+    }
+    if (row.status === 'OK' && row.score !== null) {
+      scoreableCount += 1;
+      if (row.humanLabel !== null) {
+        pairs.push({ score: row.score, humanLabel: row.humanLabel });
+      }
+    }
+  }
+
+  const kappaResult = computeCohensKappa(pairs, DEFAULT_CALIBRATION_THRESHOLD);
+  return {
+    runId: id,
+    threshold: DEFAULT_CALIBRATION_THRESHOLD,
+    status: kappaResult.status,
+    kappa: kappaResult.kappa,
+    observedAgreement: kappaResult.observedAgreement,
+    expectedAgreement: kappaResult.expectedAgreement,
+    labeledCount: kappaResult.labeledCount,
+    scoreableCount,
+    confusionMatrix: kappaResult.confusionMatrix,
+    labelsByCaseKey,
   };
 }
 

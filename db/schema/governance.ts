@@ -110,10 +110,13 @@ export const caseHumanLabels = pgTable(
   'case_human_labels',
   {
     id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    evalRunId: uuid('eval_run_id').references(() => evalRuns.id, { onDelete: 'cascade' }),
     evalCaseResultId: uuid('eval_case_result_id')
       .notNull()
       .references(() => evalCaseResults.id, { onDelete: 'restrict' }),
+    caseKey: text('case_key'),
     label: text('label').notNull(),
+    verdict: text('verdict'),
     severity: text('severity'),
     note: text('note'),
     labeledBy: text('labeled_by').notNull(),
@@ -124,11 +127,25 @@ export const caseHumanLabels = pgTable(
       'ck_case_human_labels_label_not_blank',
       sql`length(btrim(${t.label})) > 0`,
     ),
+    ckCaseKeyNotBlank: check(
+      'ck_case_human_labels_case_key_not_blank',
+      sql`${t.caseKey} IS NULL OR length(btrim(${t.caseKey})) > 0`,
+    ),
+    ckVerdict: check(
+      'ck_case_human_labels_verdict',
+      sql`${t.verdict} IS NULL OR ${t.verdict} IN ('good', 'bad')`,
+    ),
     ckSeverity: check(
       'ck_case_human_labels_severity',
       sql`${t.severity} IS NULL OR ${t.severity} IN ('low', 'medium', 'high')`,
     ),
     ixResult: index('ix_case_human_labels_result').on(t.evalCaseResultId, t.labeledAt.desc()),
     ixLabel: index('ix_case_human_labels_label').on(t.label, t.labeledAt.desc()),
+    ixRunResult: index('ix_case_human_labels_run_result').on(
+      t.evalRunId,
+      t.evalCaseResultId,
+      t.labeledAt.desc(),
+      t.id.desc(),
+    ),
   }),
 );

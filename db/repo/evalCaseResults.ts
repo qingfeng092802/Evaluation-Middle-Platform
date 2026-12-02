@@ -32,6 +32,7 @@ interface ResultRow {
   cost_total: string;
   created_at: Date;
   query_summary?: string;
+  human_label?: 'good' | 'bad' | null;
 }
 
 const RESULT_SELECT = `
@@ -40,9 +41,18 @@ const RESULT_SELECT = `
          r.status, r.error_message, r.score, r.passed, r.operator_scores, r.judge_reasoning,
          r.latency_ms, r.tokens_in, r.tokens_out,
          r.cost_target, r.cost_judge, r.cost_total, r.created_at,
-         COALESCE(left(dc.input ->> 'query', 40), '') AS query_summary
+         COALESCE(left(dc.input ->> 'query', 40), '') AS query_summary,
+         latest.verdict AS human_label
     FROM eval_case_results r
     LEFT JOIN dataset_cases dc ON dc.id = r.dataset_case_id
+    LEFT JOIN LATERAL (
+      SELECT COALESCE(l.verdict, CASE WHEN l.label IN ('good', 'bad') THEN l.label END) AS verdict
+        FROM case_human_labels l
+       WHERE l.eval_case_result_id = r.id
+         AND COALESCE(l.verdict, CASE WHEN l.label IN ('good', 'bad') THEN l.label END) IN ('good', 'bad')
+       ORDER BY l.labeled_at DESC, l.id DESC
+       LIMIT 1
+    ) latest ON true
 `;
 
 function toResult(r: ResultRow): EvalCaseResult {
@@ -61,6 +71,8 @@ function toResult(r: ResultRow): EvalCaseResult {
     passed: r.passed,
     operatorScores: (r.operator_scores ?? null) as EvalCaseResult['operatorScores'],
     judgeReasoning: r.judge_reasoning,
+    humanLabel:
+      r.human_label === 'good' || r.human_label === 'bad' ? r.human_label : null,
     latencyMs: r.latency_ms,
     tokensIn: r.tokens_in,
     tokensOut: r.tokens_out,
