@@ -14,7 +14,7 @@
  * ⚠️ 未编译验证，详见 README.md。
  */
 import { z } from 'zod';
-import { IsoDateTime, JsonObject, Uuid } from './common.js';
+import { IsoDateTime, JsonObject, Score, Uuid } from './common.js';
 
 /** 与 `ck_targets_kind` / `ck_target_versions_kind` 一一对应。 */
 export const TargetKind = z.enum(['t1_prompt', 't2_http']);
@@ -54,6 +54,12 @@ export type FieldMapping = z.infer<typeof FieldMapping>;
 
 /**
  * T2 配置。
+ *
+ * 关键契约字段（`responseMapping` 白名单点路径映射）：
+ *  - `answer`（必选）：输出正文字符串路径
+ *  - `retrieval`：召回上下文数组或对象路径
+ *  - `trace`：Agent 执行轨迹步骤列表（Thought / Tool Call）路径（M7 阶段二）
+ *  - `usage.tokensIn` / `usage.tokensOut` / `usage.costTarget`：用量与自报成本
  *
  * **`authHeader` 只在写入侧出现一次，读取侧永不返回**（`technical-solution.md` §4）：
  * 落库进 `auth_header_ciphertext`，任何响应体只回 `hasAuthHeader: boolean`。
@@ -143,6 +149,56 @@ export const Target = z.object({
   currentVersion: TargetVersion.nullable(),
 });
 export type Target = z.infer<typeof Target>;
+
+// ---------------------------------------------------------------------------
+// M7 阶段三 · Prompt 自动优化 APO（`POST /api/targets/{id}/optimize-prompt`）
+// ---------------------------------------------------------------------------
+
+/** 触发优化的退化 Case 详情（输入 / 输出 / 标准答案 + 可选基线对比分值）。 */
+export const RegressedCaseContext = z.object({
+  caseKey: z.string().min(1).optional(),
+  input: z.union([z.string(), z.record(z.string(), z.unknown())]),
+  output: z.string().nullable().optional(),
+  reference: z.string().nullable().optional(),
+  baselineOutput: z.string().nullable().optional(),
+  baselineScore: Score.nullable().optional(),
+  currentScore: Score.nullable().optional(),
+});
+export type RegressedCaseContext = z.infer<typeof RegressedCaseContext>;
+
+/** Prompt 自动优化入参（`POST /api/targets/{id}/optimize-prompt`）。 */
+export const OptimizePromptRequest = z.object({
+  /** 当前 Target 的 Prompt；省略时对 `t1_prompt` 自动读取当前版本 `promptTemplate`。 */
+  originalPrompt: z
+    .string()
+    .max(50_000)
+    .refine((v) => v.trim().length > 0, { message: '原始 Prompt 不可为空白' })
+    .optional(),
+  regressedCase: RegressedCaseContext,
+  modelProviderId: Uuid.optional(),
+  modelId: z.string().min(1).max(120).optional(),
+});
+export type OptimizePromptRequest = z.infer<typeof OptimizePromptRequest>;
+
+/** 大模型输出的结构化退化根因与改进说明。 */
+export const OptimizePromptAnalysis = z.object({
+  summary: z.string().min(1),
+  rootCause: z.string().min(1),
+  changes: z.array(z.string().min(1)).min(1),
+});
+export type OptimizePromptAnalysis = z.infer<typeof OptimizePromptAnalysis>;
+
+/** Prompt 自动优化出参（含真实 Token 消耗）。 */
+export const OptimizePromptResponse = z.object({
+  targetId: Uuid,
+  originalPrompt: z.string().min(1),
+  optimizedPrompt: z.string().min(1),
+  analysis: OptimizePromptAnalysis,
+  modelId: z.string().min(1),
+  tokensIn: z.number().int().min(0),
+  tokensOut: z.number().int().min(0),
+});
+export type OptimizePromptResponse = z.infer<typeof OptimizePromptResponse>;
 
 /**
  * T2 是否可选。

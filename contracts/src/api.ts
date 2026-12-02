@@ -34,6 +34,8 @@ import {
   DatasetVersionDetail,
   ImportValidationReport,
   RetrievalReadiness,
+  SynthesizeRequest,
+  SynthesizeResponse,
 } from './dataset.js';
 import {
   Baseline,
@@ -67,13 +69,23 @@ import {
   CostLedgerSummary,
 } from './provider.js';
 import {
+  CaseHumanLabel,
   EvalCaseResult,
   EvalRun,
   EvalRunCancel,
   EvalRunCreate,
   EvalRunDetail,
+  HumanLabelCreate,
+  RunCalibrationResponse,
 } from './run.js';
-import { Target, TargetCreate, TargetUpdate, TargetVersion } from './target.js';
+import {
+  OptimizePromptRequest,
+  OptimizePromptResponse,
+  Target,
+  TargetCreate,
+  TargetUpdate,
+  TargetVersion,
+} from './target.js';
 
 // ---------------------------------------------------------------------------
 // 通用列表包装（各实体具体化，避免泛型在 Zod v3/v4 间的签名差异）
@@ -227,6 +239,8 @@ export const CaseDetailResponse = z.object({
   hasBaseline: z.boolean(),
   /** 双栏 Diff 的基线侧结果；无基线时为 null。 */
   baselineResult: EvalCaseResult.nullable(),
+  /** M7 阶段一：该 Case 最新一次人工打标记录（未标注时为 null；兼容旧响应省略）。 */
+  humanLabel: CaseHumanLabel.nullable().optional(),
 });
 export type CaseDetailResponse = z.infer<typeof CaseDetailResponse>;
 
@@ -347,6 +361,54 @@ export type CallbackTokenResponse = z.infer<typeof CallbackTokenResponse>;
 /** 门禁结果查询（CI 侧拉取，`US-018` 实现边界）。 */
 export const GateResultResponse = z.object({ gateResult: GateResultEnvelope });
 
+/** 前端 ErrorBoundary 安全上报体（服务端脱敏落库，响应绝不泄露堆栈）。 */
+export const FrontendErrorReportRequest = z.object({
+  message: z.string().trim().min(1).max(2000),
+  stack: z.string().max(8000).nullable().optional(),
+  componentStack: z.string().max(4000).nullable().optional(),
+  pathname: z.string().trim().min(1).max(512).default('/'),
+  digest: z.string().trim().max(128).nullable().optional(),
+});
+
+export const FrontendErrorReportResponse = z.object({
+  accepted: z.literal(true),
+  errorId: Uuid,
+});
+
+/** `GET /api/metrics` 结构化 JSON 快照响应（`Accept: application/json`）。 */
+export const MetricsJsonResponse = z.object({
+  timestamp: IsoDateTime,
+  process: z.object({
+    cpuUserSecondsTotal: z.number().nonnegative(),
+    cpuSystemSecondsTotal: z.number().nonnegative(),
+    heapSizeUsedBytes: z.number().nonnegative(),
+    heapSizeTotalBytes: z.number().nonnegative(),
+    rssBytes: z.number().nonnegative(),
+  }),
+  evalRuns: z.object({
+    totalByStatus: z.record(z.string(), z.number().int().nonnegative()),
+    activeRuns: z.number().int().nonnegative(),
+  }),
+  http: z.object({
+    requestsTotal: z.number().int().nonnegative(),
+    durationP95Seconds: z.number().nonnegative().nullable(),
+    buckets: z.array(
+      z.object({
+        le: z.string(),
+        count: z.number().int().nonnegative(),
+      }),
+    ),
+  }),
+  dbPool: z.object({
+    total: z.number().int().nonnegative(),
+    idle: z.number().int().nonnegative(),
+    active: z.number().int().nonnegative(),
+    waiting: z.number().int().nonnegative(),
+    max: z.number().int().nonnegative(),
+    utilizationRatio: z.number().nonnegative(),
+  }),
+});
+
 // ---------------------------------------------------------------------------
 // 契约自检用：把「写侧」与「读侧」的形状差异集中声明
 // ---------------------------------------------------------------------------
@@ -402,3 +464,14 @@ export type RegressionGateUpdateBody = z.infer<typeof RegressionGateUpdate>;
 export type BaselineNominateBody = z.infer<typeof BaselineNominate>;
 export type BaselineDecisionBody = z.infer<typeof BaselineDecision>;
 export type BaselineResolutionView = z.infer<typeof BaselineResolution>;
+
+export type SynthesizeRequestBody = z.infer<typeof SynthesizeRequest>;
+export type SynthesizeResponseView = z.infer<typeof SynthesizeResponse>;
+export type OptimizePromptRequestBody = z.infer<typeof OptimizePromptRequest>;
+export type OptimizePromptResponseView = z.infer<typeof OptimizePromptResponse>;
+export type HumanLabelCreateBody = z.infer<typeof HumanLabelCreate>;
+export type CaseHumanLabelView = z.infer<typeof CaseHumanLabel>;
+export type RunCalibrationResponseView = z.infer<typeof RunCalibrationResponse>;
+export type FrontendErrorReportBody = z.infer<typeof FrontendErrorReportRequest>;
+export type FrontendErrorReportView = z.infer<typeof FrontendErrorReportResponse>;
+export type MetricsJsonResponseView = z.infer<typeof MetricsJsonResponse>;

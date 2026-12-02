@@ -44,7 +44,13 @@ export type RuleField =
     }
   | { readonly kind: 'text'; readonly name: string; readonly label: string }
   | { readonly kind: 'bool'; readonly name: string; readonly label: string }
-  | { readonly kind: 'json'; readonly name: string; readonly label: string };
+  | { readonly kind: 'json'; readonly name: string; readonly label: string }
+  | {
+      readonly kind: 'string_list';
+      readonly name: string;
+      readonly label: string;
+      readonly placeholder?: string;
+    };
 
 /**
  * 六个内置规则算子，顺序与 `PG-02` / `PG-07` 的列举顺序一致。
@@ -103,6 +109,19 @@ export const RULE_OPERATOR_SPECS: readonly RuleOperatorSpec[] = [
       { kind: 'bool', name: 'missingFails', label: '缺失参考数值即判失败' },
     ],
   },
+  {
+    key: 'tool_sequence_match',
+    label: '工具序列匹配',
+    hint: '校验 Agent 轨迹中成功调用的工具是否按序包含预期序列',
+    fields: [
+      {
+        kind: 'string_list',
+        name: 'expectedTools',
+        label: '预期工具序列（逗号分隔）',
+        placeholder: 'search, calculate',
+      },
+    ],
+  },
 ] as const;
 
 export function operatorSpecOf(key: string): RuleOperatorSpec | undefined {
@@ -133,6 +152,8 @@ export function defaultConfigOf(key: BuiltinEvaluatorKey): EvaluatorConfig {
       return { key: 'regex', pattern: '', caseSensitive: false, shouldMatch: true };
     case 'numeric_fidelity':
       return { key: 'numeric_fidelity', tolerance: 0.01, missingFails: true };
+    case 'tool_sequence_match':
+      return { key: 'tool_sequence_match', expectedTools: [] };
   }
 }
 

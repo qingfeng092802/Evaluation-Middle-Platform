@@ -14,6 +14,7 @@ import { ndcgAtKOperator } from '../lib/operators/ndcg-at-k.js';
 import { jsonSchemaOperator } from '../lib/operators/json-schema.js';
 import { regexOperator } from '../lib/operators/regex.js';
 import { numericFidelityOperator } from '../lib/operators/numeric-fidelity.js';
+import { toolSequenceMatchOperator } from '../lib/operators/tool-sequence-match.js';
 import { getOperator, listOperators } from '../lib/operators/index.js';
 
 // ---------------------------------------------------------------------------
@@ -72,7 +73,7 @@ describe('AC-4 / recall_at_k', () => {
       }),
       { key: 'recall_at_k', k, gradeThreshold: 1 },
     );
-    expect(Math.abs(r.score - 2 / 3)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs((r.score ?? NaN) - 2 / 3)).toBeLessThanOrEqual(1e-6);
   });
 
   it('零命中：top-5 全是无关文档 ⇒ 0.0', async () => {
@@ -172,7 +173,7 @@ describe('AC-5 / mrr', () => {
       }),
       { key: 'mrr', gradeThreshold: 1 },
     );
-    expect(Math.abs(r.score - 1 / 3)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs((r.score ?? NaN) - 1 / 3)).toBeLessThanOrEqual(1e-6);
   });
 
   it('无命中 ⇒ 0', async () => {
@@ -235,7 +236,7 @@ describe('AC-5 / ndcg_at_k', () => {
       { key: 'ndcg_at_k', k: 3, gainFormula: 'standard' },
     );
     const expected = dcg([0, 1, 2]) / dcg([2, 1, 0]);
-    expect(Math.abs(r.score - expected)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs((r.score ?? NaN) - expected)).toBeLessThanOrEqual(1e-6);
     expect(r.score).toBeLessThan(1);
   });
 
@@ -263,7 +264,7 @@ describe('AC-5 / ndcg_at_k', () => {
       { key: 'ndcg_at_k', k: 5, gainFormula: 'standard' },
     );
     const expected = dcg([2]) / dcg([2, 2]);
-    expect(Math.abs(r.score - expected)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs((r.score ?? NaN) - expected)).toBeLessThanOrEqual(1e-6);
   });
 });
 
@@ -472,17 +473,25 @@ describe('AC-5 / numeric_fidelity', () => {
 // ---------------------------------------------------------------------------
 
 describe('AC-5 / 算子接口一致性', () => {
-  const operators = [recallAtKOperator, mrrOperator, ndcgAtKOperator, jsonSchemaOperator, regexOperator, numericFidelityOperator];
+  const operators = [
+    recallAtKOperator,
+    mrrOperator,
+    ndcgAtKOperator,
+    jsonSchemaOperator,
+    regexOperator,
+    numericFidelityOperator,
+    toolSequenceMatchOperator,
+  ];
 
-  it('六个实现的 requiresRetrieval 与 EVALUATOR_REQUIRES_RETRIEVAL 逐键相等', () => {
+  it('七个实现的 requiresRetrieval 与 EVALUATOR_REQUIRES_RETRIEVAL 逐键相等', () => {
     for (const op of operators) {
       const expected = EVALUATOR_REQUIRES_RETRIEVAL[op.key as keyof typeof EVALUATOR_REQUIRES_RETRIEVAL];
       expect(op.requiresRetrieval, `${op.key} 的 requiresRetrieval 与契约不一致`).toBe(expected);
     }
   });
 
-  it('六个算子全部 kind=rule，且 key 覆盖契约的六个内置 key', () => {
-    expect(listOperators()).toHaveLength(6);
+  it('七个算子全部 kind=rule，且 key 覆盖契约的七个内置 key', () => {
+    expect(listOperators()).toHaveLength(7);
     for (const op of operators) expect(op.kind).toBe('rule');
   });
 

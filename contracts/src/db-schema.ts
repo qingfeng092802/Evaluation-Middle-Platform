@@ -45,6 +45,8 @@ export const TABLE_NAMES = [
   'github_integrations',
   'webhook_deliveries',
   'pr_trigger_rules',
+  // M7 工程化收尾（0029）：前端异常监控日志表
+  'frontend_error_logs',
 ] as const;
 export type TableName = (typeof TABLE_NAMES)[number];
 
@@ -114,6 +116,36 @@ export const CROSS_CUTTING_MIGRATIONS = [
     no: 23,
     file: '0023_eval_runs_cancel.sql',
     purpose: 'eval_runs.cancel_requested (Q3 cooperative cancel channel)',
+  },
+  {
+    no: 24,
+    file: '0024_delivery_status_skipped_event.sql',
+    purpose: 'webhook_deliveries status enum SKIPPED_EVENT (M5 Batch 2)',
+  },
+  {
+    no: 25,
+    file: '0025_dispatch_channel_github.sql',
+    purpose: 'outbound_dispatch_logs channel_kind github (M5 Batch 3)',
+  },
+  {
+    no: 26,
+    file: '0026_outbound_gate_id_nullable.sql',
+    purpose: 'outbound_dispatch_logs.gate_id nullable for github run status (M5 Batch 3)',
+  },
+  {
+    no: 27,
+    file: '0027_case_human_labels_calibration.sql',
+    purpose: 'case_human_labels calibration columns (eval_run_id, case_key, verdict) (M7 Phase 1)',
+  },
+  {
+    no: 28,
+    file: '0028_eval_case_results_trace.sql',
+    purpose: 'eval_case_results.trace jsonb column for Agent Trace observability (M7 Phase 2)',
+  },
+  {
+    no: 29,
+    file: '0029_frontend_error_logs.sql',
+    purpose: 'frontend_error_logs table for global ErrorBoundary observability',
   },
 ] as const;
 

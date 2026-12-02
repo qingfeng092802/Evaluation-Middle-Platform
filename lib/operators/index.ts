@@ -22,6 +22,7 @@ import { ndcgAtKOperator } from './ndcg-at-k.js';
 import { jsonSchemaOperator } from './json-schema.js';
 import { regexOperator } from './regex.js';
 import { numericFidelityOperator } from './numeric-fidelity.js';
+import { toolSequenceMatchOperator } from './tool-sequence-match.js';
 
 /** 全部带参算子（未绑定具体 config）。 */
 export const ALL_OPERATORS = [
@@ -31,6 +32,7 @@ export const ALL_OPERATORS = [
   jsonSchemaOperator,
   regexOperator,
   numericFidelityOperator,
+  toolSequenceMatchOperator,
 ] as const;
 
 /** 按 key 取算子；未知 key 返回 `undefined`（调用方决定是 SKIPPED 还是报错）。 */

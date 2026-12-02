@@ -33,14 +33,15 @@ const ALL_KEYS: readonly BuiltinEvaluatorKey[] = [
   'json_schema',
   'regex',
   'numeric_fidelity',
+  'tool_sequence_match',
 ];
 
-describe('六个内置规则算子的清单', () => {
-  it('恰好六个，顺序与 PG-02 / PG-07 一致', () => {
+describe('七个内置规则算子的清单', () => {
+  it('恰好七个，顺序与 PG-02 / PG-07 一致', () => {
     expect(RULE_OPERATOR_SPECS.map((s) => s.key)).toEqual([...ALL_KEYS]);
   });
 
-  it('展示名逐字取自 pages-and-flows.md PG-07', () => {
+  it('展示名逐字取自 pages-and-flows.md PG-07 与 M7 阶段二', () => {
     expect(RULE_OPERATOR_SPECS.map((s) => s.label)).toEqual([
       'Recall@K',
       'MRR',
@@ -48,6 +49,7 @@ describe('六个内置规则算子的清单', () => {
       'JSON Schema',
       '正则',
       '数值保真',
+      '工具序列匹配',
     ]);
   });
 
@@ -70,14 +72,28 @@ describe('六个内置规则算子的清单', () => {
 });
 
 describe('默认参数必须真的符合契约', () => {
-  it('除 regex 外，其余五个默认配置直接过 EvaluatorConfig 校验', () => {
-    // regex 被单列出来：`RegexConfig.pattern` 契约要求 min(1)，
-    // 而默认值只能是空串（没有「合理的默认正则」）。这不是漏洞，
-    // 是「默认值合法」这条断言在这一项上本来就不成立 —— 见下一条。
-    for (const key of ALL_KEYS.filter((k) => k !== 'regex')) {
+  it('除 regex / tool_sequence_match 外，其余五个默认配置直接过 EvaluatorConfig 校验', () => {
+    // regex.pattern 与 tool_sequence_match.expectedTools 契约均要求 min(1)，
+    // 默认值为空，由 operatorConfigError 拦在提交前。
+    for (const key of ALL_KEYS.filter((k) => k !== 'regex' && k !== 'tool_sequence_match')) {
       const parsed = EvaluatorConfig.safeParse(defaultConfigOf(key));
       expect(parsed.success, `${key} 的默认配置不符合契约`).toBe(true);
     }
+  });
+
+  it('tool_sequence_match 默认空序列被拦截；填好 expectedTools 后通过校验', () => {
+    expect(EvaluatorConfig.safeParse(defaultConfigOf('tool_sequence_match')).success).toBe(false);
+    expect(
+      operatorConfigError({
+        key: 'tool_sequence_match',
+        config: defaultConfigOf('tool_sequence_match'),
+        weight: 1,
+        passThreshold: null,
+      }),
+    ).toBe('工具序列匹配「预期工具序列（逗号分隔）」的参数未填好');
+    expect(
+      EvaluatorConfig.safeParse({ key: 'tool_sequence_match', expectedTools: ['search', 'calculate'] }).success,
+    ).toBe(true);
   });
 
   it('regex 的默认空 pattern 必须被契约拒 —— 所以要由 operatorConfigError 拦在提交前', () => {

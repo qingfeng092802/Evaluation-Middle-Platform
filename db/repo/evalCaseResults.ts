@@ -6,7 +6,7 @@
  * 反向的「非 OK ⇒ 必须无分」只能由契约承担。把校验放在**仓储层**而不是调用点，
  * 是因为这是唯一必经之路——路由、worker、测试都会经过它。
  */
-import type { EvalCaseResult } from '@eval-platform/contracts';
+import type { EvalCaseResult, ToolMatchStatus } from '@eval-platform/contracts';
 import { EvalCaseResult as EvalCaseResultSchema } from '@eval-platform/contracts';
 import { iso, num, numOrNull, query, queryOne } from './_client.js';
 
@@ -18,6 +18,7 @@ interface ResultRow {
   output_text: string | null;
   output_raw: unknown;
   retrieval_returned: unknown;
+  trace: unknown;
   status: string;
   error_message: string | null;
   score: string | null;
@@ -32,20 +33,41 @@ interface ResultRow {
   cost_total: string;
   created_at: Date;
   query_summary?: string;
+  human_label?: 'good' | 'bad' | null;
 }
 
 const RESULT_SELECT = `
   SELECT r.id, r.eval_run_id, r.dataset_case_id, r.case_key,
-         r.output_text, r.output_raw, r.retrieval_returned,
+         r.output_text, r.output_raw, r.retrieval_returned, r.trace,
          r.status, r.error_message, r.score, r.passed, r.operator_scores, r.judge_reasoning,
          r.latency_ms, r.tokens_in, r.tokens_out,
          r.cost_target, r.cost_judge, r.cost_total, r.created_at,
-         COALESCE(left(dc.input ->> 'query', 40), '') AS query_summary
+         COALESCE(left(dc.input ->> 'query', 40), '') AS query_summary,
+         latest.verdict AS human_label
     FROM eval_case_results r
     LEFT JOIN dataset_cases dc ON dc.id = r.dataset_case_id
+    LEFT JOIN LATERAL (
+      SELECT COALESCE(l.verdict, CASE WHEN l.label IN ('good', 'bad') THEN l.label END) AS verdict
+        FROM case_human_labels l
+       WHERE l.eval_case_result_id = r.id
+         AND COALESCE(l.verdict, CASE WHEN l.label IN ('good', 'bad') THEN l.label END) IN ('good', 'bad')
+       ORDER BY l.labeled_at DESC, l.id DESC
+       LIMIT 1
+    ) latest ON true
 `;
 
+function deriveToolMatchStatus(
+  operatorScores: EvalCaseResult['operatorScores'],
+): ToolMatchStatus {
+  if (!operatorScores) return 'not_configured';
+  const entry = operatorScores.find((o) => o.key === 'tool_sequence_match');
+  if (!entry || entry.score === null) return 'not_configured';
+  if (entry.passed !== null) return entry.passed ? 'matched' : 'mismatched';
+  return entry.score >= 1 ? 'matched' : 'mismatched';
+}
+
 function toResult(r: ResultRow): EvalCaseResult {
+  const operatorScores = (r.operator_scores ?? null) as EvalCaseResult['operatorScores'];
   return {
     id: r.id,
     evalRunId: r.eval_run_id,
@@ -55,12 +77,16 @@ function toResult(r: ResultRow): EvalCaseResult {
     outputText: r.output_text,
     outputRaw: (r.output_raw ?? null) as EvalCaseResult['outputRaw'],
     retrievalReturned: (r.retrieval_returned ?? null) as EvalCaseResult['retrievalReturned'],
+    trace: (r.trace ?? null) as EvalCaseResult['trace'],
     status: r.status as EvalCaseResult['status'],
     errorMessage: r.error_message,
     score: numOrNull(r.score),
     passed: r.passed,
-    operatorScores: (r.operator_scores ?? null) as EvalCaseResult['operatorScores'],
+    operatorScores,
     judgeReasoning: r.judge_reasoning,
+    humanLabel:
+      r.human_label === 'good' || r.human_label === 'bad' ? r.human_label : null,
+    toolMatchStatus: deriveToolMatchStatus(operatorScores),
     latencyMs: r.latency_ms,
     tokensIn: r.tokens_in,
     tokensOut: r.tokens_out,
@@ -79,6 +105,7 @@ export interface CaseResultInsert {
   readonly outputText: string | null;
   readonly outputRaw: unknown;
   readonly retrievalReturned: unknown;
+  readonly trace?: unknown;
   readonly status: EvalCaseResult['status'];
   readonly errorMessage: string | null;
   readonly score: number | null;
@@ -110,6 +137,7 @@ export async function insertResult(p: CaseResultInsert): Promise<void> {
     outputText: p.outputText,
     outputRaw: (p.outputRaw ?? null) as EvalCaseResult['outputRaw'],
     retrievalReturned: (p.retrievalReturned ?? null) as EvalCaseResult['retrievalReturned'],
+    trace: (p.trace ?? null) as EvalCaseResult['trace'],
     status: p.status,
     errorMessage: p.errorMessage,
     score: p.score,
@@ -127,10 +155,10 @@ export async function insertResult(p: CaseResultInsert): Promise<void> {
 
   await query(
     `INSERT INTO eval_case_results
-       (eval_run_id, dataset_case_id, case_key, output_text, output_raw, retrieval_returned,
+       (eval_run_id, dataset_case_id, case_key, output_text, output_raw, retrieval_returned, trace,
         status, error_message, score, passed, operator_scores, judge_reasoning,
         latency_ms, tokens_in, tokens_out, cost_target, cost_judge)
-     VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16,$17)
+     VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12::jsonb,$13,$14,$15,$16,$17,$18)
      ON CONFLICT (eval_run_id, case_key) DO NOTHING`,
     [
       p.evalRunId,
@@ -141,6 +169,7 @@ export async function insertResult(p: CaseResultInsert): Promise<void> {
       p.retrievalReturned === null || p.retrievalReturned === undefined
         ? null
         : JSON.stringify(p.retrievalReturned),
+      p.trace === null || p.trace === undefined ? null : JSON.stringify(p.trace),
       p.status,
       p.errorMessage,
       p.score === null ? null : String(p.score),

@@ -1,12 +1,15 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BookOpen } from 'lucide-react';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 import { ThemeToggle } from './theme-toggle';
 import { AuthUnlock } from './auth-unlock';
 import { NAV_SECTIONS, resolveActiveNav } from '@/lib/ui/nav';
+import { cn } from '@/lib/utils';
 
 /**
  * 工作台外壳。
@@ -94,6 +97,28 @@ export function AppShell({
 }
 
 /**
+ * 顶栏 API 文档快捷入口（挂于全局工具区，不改变侧栏 4 分区结构）。
+ */
+function ApiDocsHeaderLink({ active }: { readonly active: boolean }): React.ReactElement {
+  return (
+    <Link
+      href="/api-docs"
+      aria-current={active ? 'page' : undefined}
+      title="OpenAPI 接口文档"
+      className={cn(
+        'inline-flex min-h-tap h-7 shrink-0 items-center gap-1.5 rounded-sm border px-2 text-xs transition-colors duration-150 ease-out',
+        active
+          ? 'border-primary/60 bg-primary/10 font-medium text-foreground'
+          : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+      )}
+    >
+      <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>API 文档</span>
+    </Link>
+  );
+}
+
+/**
  * 带主题切换按钮的外壳。
  *
  * 单独一个组件而不是把 `ThemeToggle` 塞进 `AppShell` 的 `actions`：
@@ -107,6 +132,9 @@ export function AppShellWithTheme(props: {
   actions?: React.ReactNode;
   children: React.ReactNode;
 }): React.ReactElement {
+  const pathname = usePathname();
+  const isApiDocs = pathname?.startsWith('/api-docs') === true;
+
   return (
     <AppShell
       breadcrumbs={props.breadcrumbs}
@@ -116,13 +144,19 @@ export function AppShellWithTheme(props: {
           {props.actions !== undefined && props.actions !== null ? (
             <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
           ) : null}
+          <ApiDocsHeaderLink active={isApiDocs} />
           <div className="hidden shrink-0 items-center md:flex">
             <AuthUnlock />
           </div>
           <ThemeToggle />
         </>
       }
-      mobileDrawerFooter={<AuthUnlock />}
+      mobileDrawerFooter={
+        <div className="flex flex-col gap-2">
+          <ApiDocsHeaderLink active={isApiDocs} />
+          <AuthUnlock />
+        </div>
+      }
     >
       {props.children}
     </AppShell>

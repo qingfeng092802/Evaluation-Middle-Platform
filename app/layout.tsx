@@ -18,6 +18,7 @@ import '@fontsource/jetbrains-mono/700.css';
 
 import './globals.css';
 import { THEME_BOOT_SCRIPT } from '@/lib/ui/theme';
+import { GlobalErrorBoundary } from '@/components/shell/global-error-boundary';
 
 export const metadata: Metadata = {
   title: {
@@ -52,7 +53,9 @@ export default function RootLayout({
         {/* 首帧前执行：Dark Console 默认，显式选浅色时在首绘前摘除 dark（源码与测试见 lib/ui/theme.ts）。 */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <GlobalErrorBoundary>{children}</GlobalErrorBoundary>
+      </body>
     </html>
   );
 }

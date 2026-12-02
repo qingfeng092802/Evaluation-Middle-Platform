@@ -274,6 +274,7 @@ const DEFAULT_RESPONSE_MAPPING = JSON.stringify(
   {
     answer: 'answer',
     retrieval: 'retrieval',
+    trace: 'trace',
     'usage.tokensIn': 'usage.tokens_in',
     'usage.tokensOut': 'usage.tokens_out',
     'usage.costTarget': 'usage.cost_target',

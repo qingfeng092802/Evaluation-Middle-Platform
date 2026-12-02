@@ -4,11 +4,13 @@ import { Suspense } from 'react';
 import * as React from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { Wand2 } from 'lucide-react';
 import { RunComparisonDiffResponse } from '@eval-platform/contracts';
 import type { EvalRun } from '@eval-platform/contracts';
 import { AppShellWithTheme } from '@/components/shell/app-shell';
 import { CaseDiffSheet } from '@/components/compare/case-diff-sheet';
 import { CompareBanner } from '@/components/compare/compare-banner';
+import { OptimizePromptDialog } from '@/components/compare/optimize-prompt-dialog';
 import { MetricDeltaBadge } from '@/components/ui/metric-delta-badge';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { DivergenceBar } from '@/components/ui/divergence-bar';
@@ -167,6 +169,9 @@ function ComparePageBody({
   const sheetIdx =
     openDiffKey === null ? -1 : data.cases.findIndex((c) => c.caseKey === openDiffKey);
   const sheetRow = sheetIdx === -1 ? null : (data.cases[sheetIdx] ?? null);
+  const [optimizeRow, setOptimizeRow] = React.useState<
+    RunComparisonDiffResponse['cases'][number] | null
+  >(null);
 
   return (
     <div aria-busy={refreshing} className="mx-auto flex w-full max-w-[1200px] flex-col gap-4">
@@ -238,7 +243,7 @@ function ComparePageBody({
       <section className="flex flex-col gap-2">
         <h2 className="text-xs font-medium text-muted-foreground">逐条对比</h2>
         <DataTable
-          columns={caseColumns(onOpenDiff)}
+          columns={caseColumns(onOpenDiff, (row) => setOptimizeRow(row))}
           rows={data.cases}
           getRowId={(c) => c.caseKey}
           refreshing={refreshing}
@@ -255,6 +260,10 @@ function ComparePageBody({
         row={sheetRow}
         index={sheetIdx === -1 ? 0 : sheetIdx}
         count={data.cases.length}
+        onOptimize={(row) => {
+          const found = data.cases.find((c) => c.caseKey === row.caseKey) ?? null;
+          setOptimizeRow(found);
+        }}
         onNavigate={(delta) =>
           setOpenDiffKey((prev) => {
             if (prev === null || data.cases.length === 0) return prev;
@@ -263,6 +272,17 @@ function ComparePageBody({
             return data.cases[next]?.caseKey ?? prev;
           })
         }
+      />
+
+      {/* M7 阶段三 · 一键优化 Prompt 左右对比弹窗 */}
+      <OptimizePromptDialog
+        open={optimizeRow !== null}
+        onOpenChange={(o) => {
+          if (!o) setOptimizeRow(null);
+        }}
+        runId={data.currentRun.id}
+        targetVersionId={data.currentRun.targetVersionId}
+        regressedRow={optimizeRow}
       />
     </div>
   );
@@ -356,6 +376,7 @@ function OperatorTable({ rows }: { rows: ReturnType<typeof operatorTableRows> })
 /** 逐条对比列（`pages-and-flows.md` PG-08 区域 3；「查看 Diff」点亮 PG-04 双栏抽屉）。 */
 function caseColumns(
   onOpenDiff: (caseKey: string) => void,
+  onOptimize: (row: RunComparisonDiffResponse['cases'][number]) => void,
 ): readonly DataTableColumn<RunComparisonDiffResponse['cases'][number]>[] {
   return [
     { id: 'caseKey', header: 'case_key', cell: (c) => <span className="num text-xs">{c.caseKey}</span> },
@@ -390,15 +411,32 @@ function caseColumns(
       id: 'openDiff',
       header: '操作',
       cell: (c) => (
-        <Button
-          variant="outline"
-          size="sm"
-          data-case-key={c.caseKey}
-          aria-label={`查看 Diff：${c.caseKey}`}
-          onClick={() => onOpenDiff(c.caseKey)}
-        >
-          查看 Diff
-        </Button>
+        <div className="inline-flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            data-case-key={c.caseKey}
+            aria-label={`查看 Diff：${c.caseKey}`}
+            onClick={() => onOpenDiff(c.caseKey)}
+          >
+            查看 Diff
+          </Button>
+          {c.verdict === 'REGRESSED' ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-optimize-case-key={c.caseKey}
+              aria-label={`一键优化：${c.caseKey}`}
+              title="基于该退化样本一键优化 Prompt"
+              className="border-primary/40 text-primary hover:bg-primary/10"
+              onClick={() => onOptimize(c)}
+            >
+              <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+              一键优化
+            </Button>
+          ) : null}
+        </div>
       ),
     },
   ];

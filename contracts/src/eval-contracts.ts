@@ -20,6 +20,7 @@ import { CaseResultStatus, JsonObject, Score, Uuid } from './common.js';
 import { CaseInput, CaseReference, RetrievalAnnotation } from './dataset.js';
 import { EvaluatorKind, OperatorScoreList } from './evaluator.js';
 import type { OperatorScore } from './evaluator.js';
+import { AgentTrace } from './run.js';
 import type { EvalRun } from './run.js';
 import { RunStreamEvent, SSE_EVENT_NAMES } from './sse.js';
 import { CompareResponse } from './api.js';
@@ -154,6 +155,8 @@ export const OperatorContext = z.object({
   actualOutput: z.string().nullable(),
   outputRaw: JsonObject.nullable(),
   retrievedContexts: z.array(RetrievedContext).nullable(),
+  /** M7 阶段二：Agent 执行轨迹（无轨迹时为 null 或省略）。 */
+  trace: AgentTrace.nullable().optional(),
 });
 export type OperatorContext = z.infer<typeof OperatorContext>;
 
@@ -215,7 +218,7 @@ export function roundScore(v: number): number {
  *    这是 `OPEN-2` 举例的那种冲突唯一可机器判定的定义。
  */
 export function composeCaseScore(operators: OperatorScoreList): CompositeScore {
-  const counted = operators.filter((o) => o.weight > 0);
+  const counted = operators.filter((o) => o.weight > 0 && o.score !== null);
 
   if (counted.length === 0) {
     return {
@@ -230,6 +233,7 @@ export function composeCaseScore(operators: OperatorScoreList): CompositeScore {
   let weightedSum = 0;
   let totalWeight = 0;
   for (const o of counted) {
+    if (o.score === null) continue;
     weightedSum += o.score * o.weight;
     totalWeight += o.weight;
   }

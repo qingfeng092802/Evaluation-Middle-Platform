@@ -26,6 +26,8 @@
  * 「评分失败」不该把已经发生的开销从账上抹掉。
  */
 import type {
+  AgentTrace,
+  AgentTraceStep,
   CompositeScore,
   DatasetCase,
   EvaluatorConfig,
@@ -34,7 +36,7 @@ import type {
   OperatorScore,
   RetrievedContext,
 } from '@eval-platform/contracts';
-import { composeCaseScore } from '@eval-platform/contracts';
+import { AgentTrace as AgentTraceSchema, composeCaseScore } from '@eval-platform/contracts';
 import type { CaseResultStatus } from '@eval-platform/contracts';
 import { chatComplete } from '../gateway/index.js';
 import { chatTargetFromEnv } from '../gateway/target.js';
@@ -114,6 +116,7 @@ interface TargetOutcome {
   readonly content: string | null;
   readonly outputRaw: Record<string, unknown> | null;
   readonly retrievalReturned: Record<string, unknown> | null;
+  readonly trace: AgentTrace | null;
   readonly tokensIn: number;
   readonly tokensOut: number;
   readonly costTarget: number;
@@ -128,6 +131,7 @@ export interface ExecutedCase {
   readonly outputText: string | null;
   readonly outputRaw: Record<string, unknown> | null;
   readonly retrievalReturned: Record<string, unknown> | null;
+  readonly trace: AgentTrace | null;
   readonly score: number | null;
   readonly passed: boolean | null;
   readonly operatorScores: OperatorScore[] | null;
@@ -170,12 +174,93 @@ function extractRetrievedContexts(
   return out;
 }
 
+/** 把外部 T2 返回的 trace 字段容错归一化为平台契约 `AgentTrace`；无法识别或缺失时返回 `null`。 */
+function extractAgentTrace(raw: unknown): AgentTrace | null {
+  if (raw === null || raw === undefined) return null;
+  const rawList = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'object' && Array.isArray((raw as Record<string, unknown>)['steps'])
+      ? ((raw as Record<string, unknown>)['steps'] as unknown[])
+      : typeof raw === 'object' && Array.isArray((raw as Record<string, unknown>)['trace'])
+        ? ((raw as Record<string, unknown>)['trace'] as unknown[])
+        : null;
+  if (rawList === null) return null;
+
+  const normalized: AgentTraceStep[] = [];
+  for (const item of rawList) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const rawLatency = rec['latencyMs'] ?? rec['latency_ms'];
+    const latencyMs =
+      typeof rawLatency === 'number' && Number.isFinite(rawLatency) && rawLatency >= 0
+        ? Math.trunc(rawLatency)
+        : undefined;
+    const rawStatus = rec['status'];
+    const inferredStatus: 'success' | 'error' =
+      rawStatus === 'error' ||
+      rawStatus === 'failed' ||
+      rec['success'] === false ||
+      (typeof rec['error'] === 'string' && rec['error'].length > 0)
+        ? 'error'
+        : 'success';
+
+    const rawType = typeof rec['type'] === 'string' ? rec['type'].toLowerCase() : '';
+    const toolCandidate = rec['toolName'] ?? rec['tool_name'] ?? rec['name'] ?? rec['tool'];
+
+    if (
+      rawType === 'thought' ||
+      (rawType === '' && typeof rec['thought'] === 'string') ||
+      (rawType === '' && typeof rec['content'] === 'string' && toolCandidate === undefined)
+    ) {
+      const content =
+        typeof rec['content'] === 'string'
+          ? rec['content']
+          : typeof rec['thought'] === 'string'
+            ? rec['thought']
+            : typeof rec['text'] === 'string'
+              ? rec['text']
+              : '';
+      normalized.push({
+        type: 'thought',
+        content,
+        status: inferredStatus,
+        ...(latencyMs !== undefined ? { latencyMs } : {}),
+      });
+      continue;
+    }
+
+    if (
+      (rawType === 'tool_call' || rawType === 'tool' || typeof toolCandidate === 'string') &&
+      typeof toolCandidate === 'string' &&
+      toolCandidate.trim().length > 0
+    ) {
+      const input = rec['input'] ?? rec['args'] ?? rec['arguments'];
+      const output = rec['output'] ?? rec['result'] ?? rec['return'];
+      const error = typeof rec['error'] === 'string' ? rec['error'] : undefined;
+      normalized.push({
+        type: 'tool_call',
+        toolName: toolCandidate.trim(),
+        ...(input !== undefined ? { input } : {}),
+        ...(output !== undefined ? { output } : {}),
+        status: inferredStatus,
+        ...(error !== undefined ? { error } : {}),
+        ...(latencyMs !== undefined ? { latencyMs } : {}),
+      });
+    }
+  }
+
+  if (rawList.length > 0 && normalized.length === 0) return null;
+  const parsed = AgentTraceSchema.safeParse(normalized);
+  return parsed.success ? parsed.data : null;
+}
+
 /** 把 `DatasetCase` 转成算子上下文；`actualOutput` 在成功路径上才填。 */
 function buildContext(
   c: DatasetCase,
   actualOutput: string | null,
   outputRaw: Record<string, unknown> | null,
   retrievedContexts: RetrievedContext[] | null = null,
+  trace: AgentTrace | null = null,
 ): OperatorContext {
   return {
     caseKey: c.caseKey,
@@ -185,6 +270,7 @@ function buildContext(
     actualOutput,
     outputRaw,
     retrievedContexts,
+    trace,
   };
 }
 
@@ -193,7 +279,8 @@ function withThreshold(raw: OperatorScore, spec: RunEvaluatorSpec): OperatorScor
   return {
     ...raw,
     weight: spec.weight,
-    passed: spec.passThreshold === null ? null : raw.score >= spec.passThreshold,
+    passed:
+      raw.score === null || spec.passThreshold === null ? null : raw.score >= spec.passThreshold,
     threshold: spec.passThreshold,
   };
 }
@@ -249,6 +336,7 @@ interface BaseShape {
   readonly caseKey: string;
   readonly datasetCaseId: string;
   readonly retrievalReturned: Record<string, unknown> | null;
+  readonly trace: AgentTrace | null;
 }
 
 /**
@@ -305,6 +393,7 @@ export async function executeCase(input: ExecuteCaseInput): Promise<ExecutedCase
     caseKey: datasetCase.caseKey,
     datasetCaseId: datasetCase.id,
     retrievalReturned: target.retrievalReturned,
+    trace: target.trace,
   };
 
   if (!target.ok) {
@@ -328,6 +417,7 @@ export async function executeCase(input: ExecuteCaseInput): Promise<ExecutedCase
     target.content,
     outputRaw,
     extractRetrievedContexts(target.retrievalReturned),
+    target.trace,
   );
   const costTarget = target.costTarget;
 
@@ -394,6 +484,29 @@ export async function executeCase(input: ExecuteCaseInput): Promise<ExecutedCase
 
   const judgeConfig = input.evaluators.find((e) => e.kind === 'judge')?.config;
   const composite = composeCaseScore(scores);
+  const costJudge = computeJudgeCost(judgeConfig, input.priceSnapshot, judgeTokensIn, judgeTokensOut);
+
+  // 有算子参与但全部产出 score=null（例如仅配置 tool_sequence_match 且端点未返回 trace）时，
+  // 为守住 ck_eval_case_results_ok_score（OK 必有分）且不伪造 0 分，落 SKIPPED + score=null。
+  if (scores.length > 0 && composite.score === null) {
+    return {
+      ...base,
+      status: 'SKIPPED',
+      errorMessage: '所有算子均未产出有效分（缺少前置数据如 Agent Trace）',
+      outputText: target.content,
+      outputRaw,
+      score: null,
+      passed: null,
+      operatorScores: scores,
+      composite,
+      judgeReasoning: reasons.length === 0 ? null : reasons.join('\n'),
+      latencyMs: target.latencyMs,
+      tokensIn: target.tokensIn,
+      tokensOut: target.tokensOut,
+      costTarget,
+      costJudge,
+    };
+  }
 
   return {
     ...base,
@@ -410,7 +523,7 @@ export async function executeCase(input: ExecuteCaseInput): Promise<ExecutedCase
     tokensIn: target.tokensIn,
     tokensOut: target.tokensOut,
     costTarget,
-    costJudge: computeJudgeCost(judgeConfig, input.priceSnapshot, judgeTokensIn, judgeTokensOut),
+    costJudge,
   };
 }
 
@@ -433,6 +546,7 @@ async function callT1Target(
       content: null,
       outputRaw: null,
       retrievalReturned: null,
+      trace: null,
       tokensIn: 0,
       tokensOut: 0,
       costTarget: 0,
@@ -458,6 +572,7 @@ async function callT1Target(
       content: null,
       outputRaw: null,
       retrievalReturned: null,
+      trace: null,
       tokensIn: 0,
       tokensOut: 0,
       costTarget: 0,
@@ -471,6 +586,7 @@ async function callT1Target(
     content: outcome.content,
     outputRaw: { content: outcome.content },
     retrievalReturned: null,
+    trace: null,
     tokensIn: outcome.tokensIn,
     tokensOut: outcome.tokensOut,
     costTarget: computeTargetCost(
@@ -558,6 +674,7 @@ async function callT2Endpoint(
     content: null,
     outputRaw: null,
     retrievalReturned: null,
+    trace: null,
     tokensIn: 0,
     tokensOut: 0,
     costTarget: 0,
@@ -618,6 +735,9 @@ async function callT2Endpoint(
       : retrievalRaw !== null && retrievalRaw !== undefined && typeof retrievalRaw === 'object'
         ? (retrievalRaw as Record<string, unknown>)
         : null;
+    const traceRaw =
+      t.responseMapping['trace'] !== undefined ? getPath(json, t.responseMapping['trace']) : undefined;
+    const trace = extractAgentTrace(traceRaw);
     return {
       ok: true,
       status: 'OK',
@@ -625,6 +745,7 @@ async function callT2Endpoint(
       content: answer,
       outputRaw: { content: answer },
       retrievalReturned,
+      trace,
       // 端点不回 usage ⇒ 0（unknown 语义由台账 unknownCostCases 暴露，不估算）
       tokensIn: numberOf(getPath(json, t.responseMapping['usage.tokensIn'] ?? '')) ?? 0,
       tokensOut: numberOf(getPath(json, t.responseMapping['usage.tokensOut'] ?? '')) ?? 0,

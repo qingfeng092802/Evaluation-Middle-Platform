@@ -1,9 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import { Wand2 } from 'lucide-react';
 import {
   Sheet,
   SheetBody,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -67,6 +69,7 @@ function EmptyPane({ text }: { text: string }): React.ReactElement {
 
 export interface CaseDiffSheetRow {
   readonly caseKey: string;
+  readonly verdict?: string;
   readonly baselineScore: number | null;
   readonly currentScore: number | null;
   readonly baselineOutputText: string | null;
@@ -97,6 +100,33 @@ export interface CaseDiffSheetProps {
    * 由调用方在此钩子里手动完成（preventDefault 后自行 focus）。
    */
   readonly onCloseAutoFocus?: (event: Event) => void;
+  /** M7 阶段三：退化用例时点击「一键优化 Prompt」。 */
+  readonly onOptimize?: ((row: CaseDiffSheetRow) => void) | undefined;
+}
+
+/**
+ * PG-04 抽屉底部操作栏（独立导出以便做无 Portal 单测）。
+ * 仅当 Case 判定为 `REGRESSED` 时渲染「一键优化 Prompt」按钮。
+ */
+export function CaseDiffFooterActions({
+  verdict,
+  onOptimize,
+}: {
+  readonly verdict?: string | undefined;
+  readonly onOptimize?: (() => void) | undefined;
+}): React.ReactElement | null {
+  if (verdict !== 'REGRESSED' || onOptimize === undefined) return null;
+  return (
+    <Button
+      type="button"
+      size="sm"
+      data-testid="drawer-optimize-prompt"
+      onClick={onOptimize}
+    >
+      <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+      一键优化 Prompt
+    </Button>
+  );
 }
 
 export function CaseDiffSheet({
@@ -107,6 +137,7 @@ export function CaseDiffSheet({
   count,
   onNavigate,
   onCloseAutoFocus,
+  onOptimize,
 }: CaseDiffSheetProps): React.ReactElement {
   /**
    * Sheet 容器（M1 惯例）：state 持有 DOM 节点——Radix Portal 内容 open 后才
@@ -301,6 +332,19 @@ export function CaseDiffSheet({
                 })}
               </div>
             </SheetBody>
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 py-2.5">
+              <div>
+                <CaseDiffFooterActions
+                  verdict={row.verdict}
+                  onOptimize={onOptimize === undefined ? undefined : () => onOptimize(row)}
+                />
+              </div>
+              <SheetClose asChild>
+                <Button type="button" variant="outline" size="sm">
+                  关闭
+                </Button>
+              </SheetClose>
+            </div>
           </Tabs>
         ) : null}
       </SheetContent>

@@ -29,6 +29,7 @@ export const BuiltinEvaluatorKey = z.enum([
   'json_schema',
   'regex',
   'numeric_fidelity',
+  'tool_sequence_match',
 ]);
 export type BuiltinEvaluatorKey = z.infer<typeof BuiltinEvaluatorKey>;
 
@@ -49,6 +50,7 @@ export const EVALUATOR_REQUIRES_RETRIEVAL: Readonly<
   json_schema: false,
   regex: false,
   numeric_fidelity: false,
+  tool_sequence_match: false,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -121,14 +123,36 @@ export const NumericFidelityConfig = z.object({
 });
 export type NumericFidelityConfig = z.infer<typeof NumericFidelityConfig>;
 
-/** 六个规则算子的判别联合。 */
-export const RuleEvaluatorConfig = z.discriminatedUnion('key', [
+const ToolSequenceMatchConfigObject = z.object({
+  key: z.literal('tool_sequence_match'),
+  /** 期望成功调用的工具名称有序子序列（至少 1 个工具）。 */
+  expectedTools: z.array(z.string().min(1)).min(1),
+});
+
+/**
+ * `tool_sequence_match`：校验 Agent Trace 中成功调用工具是否包含预期子序列。
+ * 兼容外部入参 `expected_tools` 与内部规范 `expectedTools`。
+ */
+export const ToolSequenceMatchConfig = z.preprocess((raw) => {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw;
+  const record = raw as Record<string, unknown>;
+  if (record['expectedTools'] === undefined && record['expected_tools'] !== undefined) {
+    const { expected_tools, ...rest } = record;
+    return { ...rest, expectedTools: expected_tools };
+  }
+  return raw;
+}, ToolSequenceMatchConfigObject);
+export type ToolSequenceMatchConfig = z.infer<typeof ToolSequenceMatchConfigObject>;
+
+/** 七个规则算子的联合（含 M7 阶段二 tool_sequence_match）。 */
+export const RuleEvaluatorConfig = z.union([
   RecallAtKConfig,
   MrrConfig,
   NdcgAtKConfig,
   JsonSchemaConfig,
   RegexConfig,
   NumericFidelityConfig,
+  ToolSequenceMatchConfig,
 ]);
 export type RuleEvaluatorConfig = z.infer<typeof RuleEvaluatorConfig>;
 
@@ -256,9 +280,9 @@ export type RunEvaluator = z.infer<typeof RunEvaluator>;
 export const OperatorScore = z.object({
   key: z.string().min(1),
   kind: EvaluatorKind,
-  /** [0,1]，已按算子自身量表归一化。 */
-  score: z.number().min(0).max(1),
-  /** null ⇒ 该算子未设阈值，不参与 AND 判定。 */
+  /** [0,1]，已按算子自身量表归一化；`null` 表示前提数据缺失/未配置（不计入分母，不冒充 0）。 */
+  score: z.number().min(0).max(1).nullable(),
+  /** null ⇒ 该算子未设阈值或 score 为 null，不参与 AND 判定。 */
   passed: z.boolean().nullable(),
   threshold: z.number().min(0).max(1).nullable(),
   weight: z.number().min(0),

@@ -115,6 +115,26 @@ const BUILTIN_EVALUATORS: readonly EvaluatorTemplate[] = [
     createdAt: '1970-01-01T00:00:00Z',
     updatedAt: '1970-01-01T00:00:00Z',
   },
+  {
+    id: '00000000-0000-4000-8000-00000000e007',
+    key: 'tool_sequence_match',
+    kind: 'rule',
+    displayName: '工具调用轨迹匹配',
+    description: '校验 Agent 轨迹中成功调用的工具是否按序包含预期子序列（无 Trace 时记 null）。',
+    isBuiltin: true,
+    version: 1,
+    configSchema: {
+      type: 'object',
+      properties: {
+        expectedTools: { type: 'array', items: { type: 'string' }, minItems: 1 },
+      },
+      required: ['expectedTools'],
+    },
+    defaultConfig: { key: 'tool_sequence_match', expectedTools: ['search'] },
+    createdBy: null,
+    createdAt: '1970-01-01T00:00:00Z',
+    updatedAt: '1970-01-01T00:00:00Z',
+  },
 ];
 
 export async function listEvaluatorTemplates(): Promise<{

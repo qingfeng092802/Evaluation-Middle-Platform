@@ -875,6 +875,21 @@ function FieldInput({
     );
   }
 
+  if (field.kind === 'string_list') {
+    const initial = Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === 'string').join(', ')
+      : '';
+    return (
+      <StringListFieldInput
+        id={id}
+        label={field.label}
+        placeholder={field.placeholder ?? 'search, calculate'}
+        initialText={initial}
+        onListChange={(list) => onChange({ ...config, [field.name]: list })}
+      />
+    );
+  }
+
   return (
     <div className="flex w-[130px] flex-col gap-1">
       <Label htmlFor={id}>{field.label}</Label>
@@ -886,6 +901,43 @@ function FieldInput({
         value={typeof value === 'number' ? String(value) : ''}
         onChange={(e) => onChange({ ...config, [field.name]: Number(e.target.value) })}
         className="num"
+      />
+    </div>
+  );
+}
+
+function StringListFieldInput({
+  id,
+  label,
+  placeholder,
+  initialText,
+  onListChange,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly placeholder: string;
+  readonly initialText: string;
+  readonly onListChange: (list: string[]) => void;
+}): React.ReactElement {
+  const [text, setText] = React.useState(initialText);
+  return (
+    <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        value={text}
+        placeholder={placeholder}
+        onChange={(e) => {
+          const next = e.target.value;
+          setText(next);
+          onListChange(
+            next
+              .split(/[,，]/)
+              .map((s) => s.trim())
+              .filter((s) => s.length > 0),
+          );
+        }}
+        className="num-mono"
       />
     </div>
   );
