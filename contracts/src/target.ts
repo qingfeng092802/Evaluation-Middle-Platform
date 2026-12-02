@@ -55,6 +55,12 @@ export type FieldMapping = z.infer<typeof FieldMapping>;
 /**
  * T2 配置。
  *
+ * 关键契约字段（`responseMapping` 白名单点路径映射）：
+ *  - `answer`（必选）：输出正文字符串路径
+ *  - `retrieval`：召回上下文数组或对象路径
+ *  - `trace`：Agent 执行轨迹步骤列表（Thought / Tool Call）路径（M7 阶段二）
+ *  - `usage.tokensIn` / `usage.tokensOut` / `usage.costTarget`：用量与自报成本
+ *
  * **`authHeader` 只在写入侧出现一次，读取侧永不返回**（`technical-solution.md` §4）：
  * 落库进 `auth_header_ciphertext`，任何响应体只回 `hasAuthHeader: boolean`。
  * 这一非对称是本契约故意为之——如果四处都能读到明文，加密就失去了意义。

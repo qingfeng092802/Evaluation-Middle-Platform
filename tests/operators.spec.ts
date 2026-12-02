@@ -72,7 +72,7 @@ describe('AC-4 / recall_at_k', () => {
       }),
       { key: 'recall_at_k', k, gradeThreshold: 1 },
     );
-    expect(Math.abs(r.score - 2 / 3)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs((r.score ?? NaN) - 2 / 3)).toBeLessThanOrEqual(1e-6);
   });
 
   it('零命中：top-5 全是无关文档 ⇒ 0.0', async () => {
@@ -172,7 +172,7 @@ describe('AC-5 / mrr', () => {
       }),
       { key: 'mrr', gradeThreshold: 1 },
     );
-    expect(Math.abs(r.score - 1 / 3)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs((r.score ?? NaN) - 1 / 3)).toBeLessThanOrEqual(1e-6);
   });
 
   it('无命中 ⇒ 0', async () => {
@@ -235,7 +235,7 @@ describe('AC-5 / ndcg_at_k', () => {
       { key: 'ndcg_at_k', k: 3, gainFormula: 'standard' },
     );
     const expected = dcg([0, 1, 2]) / dcg([2, 1, 0]);
-    expect(Math.abs(r.score - expected)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs((r.score ?? NaN) - expected)).toBeLessThanOrEqual(1e-6);
     expect(r.score).toBeLessThan(1);
   });
 
@@ -263,7 +263,7 @@ describe('AC-5 / ndcg_at_k', () => {
       { key: 'ndcg_at_k', k: 5, gainFormula: 'standard' },
     );
     const expected = dcg([2]) / dcg([2, 2]);
-    expect(Math.abs(r.score - expected)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs((r.score ?? NaN) - expected)).toBeLessThanOrEqual(1e-6);
   });
 });
 

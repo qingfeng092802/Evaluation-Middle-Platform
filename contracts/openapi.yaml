@@ -1507,6 +1507,10 @@ components:
         outputText: { type: [string, 'null'] }
         outputRaw: { type: [object, 'null'], additionalProperties: true }
         retrievalReturned: { type: [object, 'null'], additionalProperties: true }
+        trace:
+          type: [array, 'null']
+          description: Agent 思考与工具调用完整轨迹（M7 阶段二）
+          items: { $ref: '#/components/schemas/AgentTraceStep' }
         status: { $ref: '#/components/schemas/CaseResultStatus' }
         errorMessage: { type: [string, 'null'] }
         score:
@@ -1523,13 +1527,14 @@ components:
             properties:
               key: { type: string }
               kind: { type: string, enum: [rule, judge] }
-              score: { type: number }
+              score: { type: [number, 'null'] }
               passed: { type: [boolean, 'null'] }
               threshold: { type: [number, 'null'] }
               weight: { type: number }
               reason: { type: [string, 'null'] }
         judgeReasoning: { type: [string, 'null'] }
         humanLabel: { type: [string, 'null'], enum: [good, bad, null] }
+        toolMatchStatus: { $ref: '#/components/schemas/ToolMatchStatus' }
         latencyMs: { type: [integer, 'null'] }
         tokensIn: { type: integer }
         tokensOut: { type: integer }
@@ -1556,6 +1561,23 @@ components:
           oneOf:
             - $ref: '#/components/schemas/CaseHumanLabel'
             - type: 'null'
+
+    AgentTraceStep:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [thought, tool_call] }
+        content: { type: string }
+        toolName: { type: string }
+        input: {}
+        output: {}
+        status: { type: string, enum: [success, error] }
+        error: { type: string }
+        latencyMs: { type: integer }
+
+    ToolMatchStatus:
+      type: string
+      enum: [matched, mismatched, not_configured]
 
     HumanLabelCreate:
       type: object

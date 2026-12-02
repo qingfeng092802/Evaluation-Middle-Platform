@@ -193,7 +193,8 @@ function withThreshold(raw: OperatorScore, spec: RunEvaluatorSpec): OperatorScor
   return {
     ...raw,
     weight: spec.weight,
-    passed: spec.passThreshold === null ? null : raw.score >= spec.passThreshold,
+    passed:
+      raw.score === null || spec.passThreshold === null ? null : raw.score >= spec.passThreshold,
     threshold: spec.passThreshold,
   };
 }

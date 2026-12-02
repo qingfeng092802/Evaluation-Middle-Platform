@@ -150,7 +150,7 @@ export function importSummary(okCount: number, failedCount: number): string {
 
 /** 明细表里的算子分数摘要：`recall_at_k 0.8000 · regex 1.0000`。 */
 export function operatorScoresSummary(
-  scores: readonly { readonly key: string; readonly score: number }[] | null,
+  scores: readonly { readonly key: string; readonly score: number | null }[] | null,
 ): string {
   if (scores === null || scores.length === 0) return '—';
   return scores.map((s) => `${s.key} ${formatScore(s.score)}`).join(' · ');

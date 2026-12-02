@@ -135,6 +135,11 @@ export const CROSS_CUTTING_MIGRATIONS = [
     file: '0027_case_human_labels_calibration.sql',
     purpose: 'case_human_labels calibration columns (eval_run_id, case_key, verdict) (M7 Phase 1)',
   },
+  {
+    no: 28,
+    file: '0028_eval_case_results_trace.sql',
+    purpose: 'eval_case_results.trace jsonb column for Agent Trace observability (M7 Phase 2)',
+  },
 ] as const;
 
 /**

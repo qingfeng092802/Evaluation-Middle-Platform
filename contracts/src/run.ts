@@ -289,6 +289,49 @@ export const RunCalibrationResponse = z.object({
 export type RunCalibrationResponse = z.infer<typeof RunCalibrationResponse>;
 
 // ---------------------------------------------------------------------------
+// M7 阶段二 · Agent Trace 轨迹与工具序列匹配状态
+// ---------------------------------------------------------------------------
+
+/** 轨迹节点执行状态（对应 UI 绿/红节点指示）。 */
+export const TraceStepStatus = z.enum(['success', 'error']);
+export type TraceStepStatus = z.infer<typeof TraceStepStatus>;
+
+/** 思考链节点（Thought）。 */
+export const ThoughtTraceStep = z.object({
+  type: z.literal('thought'),
+  content: z.string(),
+  status: TraceStepStatus.default('success'),
+  latencyMs: z.number().int().min(0).optional(),
+});
+export type ThoughtTraceStep = z.infer<typeof ThoughtTraceStep>;
+
+/** 工具调用节点（Tool Call）。 */
+export const ToolCallTraceStep = z.object({
+  type: z.literal('tool_call'),
+  toolName: z.string().min(1),
+  input: z.unknown().optional(),
+  output: z.unknown().optional(),
+  status: TraceStepStatus,
+  error: z.string().optional(),
+  latencyMs: z.number().int().min(0).optional(),
+});
+export type ToolCallTraceStep = z.infer<typeof ToolCallTraceStep>;
+
+/** 单条 Agent 执行轨迹步骤（判别联合）。 */
+export const AgentTraceStep = z.discriminatedUnion('type', [
+  ThoughtTraceStep,
+  ToolCallTraceStep,
+]);
+export type AgentTraceStep = z.infer<typeof AgentTraceStep>;
+
+export const AgentTrace = z.array(AgentTraceStep);
+export type AgentTrace = z.infer<typeof AgentTrace>;
+
+/** `tool_sequence_match` 算子判定摘要状态（供前端快速识别）。 */
+export const ToolMatchStatus = z.enum(['matched', 'mismatched', 'not_configured']);
+export type ToolMatchStatus = z.infer<typeof ToolMatchStatus>;
+
+// ---------------------------------------------------------------------------
 // CaseResult（只读）
 // ---------------------------------------------------------------------------
 
@@ -316,6 +359,8 @@ export const EvalCaseResult = z
     outputText: z.string().nullable(),
     outputRaw: z.record(z.string(), z.unknown()).nullable(),
     retrievalReturned: z.record(z.string(), z.unknown()).nullable(),
+    /** M7 阶段二：Agent 思考与工具调用完整轨迹（无轨迹或非 Agent 目标时为 null）。 */
+    trace: AgentTrace.nullable().optional(),
 
     status: CaseResultStatus,
     errorMessage: z.string().nullable(),
@@ -327,6 +372,8 @@ export const EvalCaseResult = z
     judgeReasoning: z.string().nullable(),
     /** M7 阶段一：该 Case 最新一次有效人工判定（未标注时为 null；兼容旧响应省略）。 */
     humanLabel: HumanLabelValue.nullable().optional(),
+    /** M7 阶段二：工具调用序列匹配状态（未配置或无轨迹时为 not_configured）。 */
+    toolMatchStatus: ToolMatchStatus.optional(),
 
     latencyMs: z.number().int().min(0).nullable(),
     tokensIn: z.number().int().min(0),

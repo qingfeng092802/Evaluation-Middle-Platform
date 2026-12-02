@@ -133,6 +133,8 @@ export function defaultConfigOf(key: BuiltinEvaluatorKey): EvaluatorConfig {
       return { key: 'regex', pattern: '', caseSensitive: false, shouldMatch: true };
     case 'numeric_fidelity':
       return { key: 'numeric_fidelity', tolerance: 0.01, missingFails: true };
+    case 'tool_sequence_match':
+      return { key: 'tool_sequence_match', expectedTools: [] };
   }
 }
 

@@ -179,6 +179,7 @@ export const evalCaseResults = pgTable(
     outputText: text('output_text'),
     outputRaw: jsonb('output_raw'),
     retrievalReturned: jsonb('retrieval_returned'),
+    trace: jsonb('trace'),
 
     status: text('status').notNull(),
     errorMessage: text('error_message'),
