@@ -354,7 +354,7 @@ export async function updateTarget(p: {
   config?: WritableConfig | undefined;
   updatedBy: string;
 }): Promise<UpdateTargetResult> {
-  return withTransaction(async (client) => {
+  const tx = await withTransaction(async (client) => {
     const cur = await client.query<TargetRow>(
       `SELECT id, name, kind, current_version_no, created_at, updated_at
          FROM targets WHERE id = $1 FOR UPDATE`,
@@ -401,10 +401,13 @@ export async function updateTarget(p: {
       );
     }
 
-    const fresh = await getTarget(p.id);
-    if (!fresh) throw new Error('updateTarget 后读取失败');
-    return { kind: 'updated' as const, target: fresh, newVersionNo };
+    return { kind: 'updated' as const, newVersionNo };
   });
+
+  if (tx.kind === 'not_found') return tx;
+  const fresh = await getTarget(p.id);
+  if (!fresh) throw new Error('updateTarget 后读取失败');
+  return { kind: 'updated' as const, target: fresh, newVersionNo: tx.newVersionNo };
 }
 
 /** 把版本行整理成与写入侧 `WritableConfig` 同构的可比较对象（T2 的 authHeader 不参与比较）。 */

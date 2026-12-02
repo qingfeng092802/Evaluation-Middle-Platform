@@ -6,156 +6,24 @@
  * 2. 要求模型输出结构化 JSON，抽取出问答对数组并逐条过 `DatasetCaseInput` 校验；
  * 3. 序列化为可被 `POST /api/datasets/imports/validate` 直接通过的 JSONL 字符串。
  */
-import type { SynthesizeRequest, SynthesizeResponse } from '@eval-platform/contracts';
+import type { SynthesizeResponse } from '@eval-platform/contracts';
 import {
   DatasetCaseInput,
   SynthesizeRequest as SynthesizeRequestSchema,
 } from '@eval-platform/contracts';
-import { listPricesByProvider } from '../../../db/repo/modelPrices.js';
-import {
-  getProviderForExecution,
-  getProviderView,
-  listProviderViews,
-} from '../../../db/repo/modelProviders.js';
-import { FIXTURE_PROVIDER } from '../../../db/seed/fixture-provider.js';
-import { chatComplete, type ChatMessage } from '../../gateway/index.js';
-import { chatTargetFromEnv } from '../../gateway/target.js';
+import { type ChatMessage } from '../../gateway/index.js';
 import { toCaseInput, validateCaseInput } from '../../import/common.js';
 import { parseJsonl } from '../../import/jsonl.js';
 import { extractJsonText } from '../../operators/json-schema.js';
-import { BadRequestError, GatewayUnavailableError, NotFoundError } from '../http.js';
+import { GatewayUnavailableError } from '../http.js';
+import {
+  resolvePlatformLlmChat,
+  type LlmChatFn,
+  type LlmChatOutcome,
+} from './llm-chat.js';
 
-export type SynthesizeChatOutcome =
-  | {
-      readonly ok: true;
-      readonly content: string;
-      readonly tokensIn: number;
-      readonly tokensOut: number;
-      readonly modelId: string;
-    }
-  | {
-      readonly ok: false;
-      readonly message: string;
-    };
-
-export type SynthesizeChat = (req: {
-  readonly messages: readonly ChatMessage[];
-  readonly temperature: number;
-  readonly maxTokens: number;
-  readonly jsonMode: boolean;
-}) => Promise<SynthesizeChatOutcome>;
-
-function pickEnvModelCredentials(overrideModelId?: string): {
-  baseUrl: string;
-  apiKey: string;
-  modelId: string;
-} | null {
-  const baseUrl = (
-    process.env['SCNET_BASE_URL'] ??
-    process.env['REAL_PROVIDER_BASE_URL'] ??
-    ''
-  ).trim();
-  const apiKey = (
-    process.env['SCNET_API_KEY'] ??
-    process.env['REAL_PROVIDER_API_KEY'] ??
-    ''
-  ).trim();
-  const modelId = (
-    overrideModelId ??
-    process.env['SCNET_MODEL_ID'] ??
-    process.env['REAL_PROVIDER_MODEL_ID'] ??
-    ''
-  ).trim();
-  if (baseUrl === '' || apiKey === '' || modelId === '') return null;
-  return { baseUrl, apiKey, modelId };
-}
-
-function makeGatewayChat(opts: {
-  baseUrl: string;
-  apiKey: string;
-  modelId: string;
-}): SynthesizeChat {
-  return async (req) => {
-    const target = chatTargetFromEnv({ baseUrl: opts.baseUrl, apiKey: opts.apiKey });
-    let outcome = await chatComplete({
-      ...target,
-      model: opts.modelId,
-      messages: req.messages,
-      temperature: req.temperature,
-      maxTokens: req.maxTokens,
-      ...(req.jsonMode ? { extraParams: { response_format: { type: 'json_object' } } } : {}),
-    });
-
-    // 部分 OpenAI 兼容网关不支持 response_format=json_object 返回 400 时，降级不带该参数重发一次
-    if (!outcome.ok && req.jsonMode && outcome.message.includes('网关返回 400')) {
-      outcome = await chatComplete({
-        ...target,
-        model: opts.modelId,
-        messages: req.messages,
-        temperature: req.temperature,
-        maxTokens: req.maxTokens,
-      });
-    }
-
-    if (!outcome.ok) {
-      return { ok: false, message: outcome.message };
-    }
-    return {
-      ok: true,
-      content: outcome.content,
-      tokensIn: outcome.tokensIn,
-      tokensOut: outcome.tokensOut,
-      modelId: opts.modelId,
-    };
-  };
-}
-
-async function resolveSynthesizeChat(body: SynthesizeRequest): Promise<SynthesizeChat> {
-  if (body.modelProviderId !== undefined) {
-    const view = await getProviderView(body.modelProviderId);
-    if (!view) throw new NotFoundError('指定的模型厂商不存在');
-    const exec = await getProviderForExecution(body.modelProviderId);
-    if (!exec) throw new BadRequestError('指定模型厂商未启用或缺少 baseUrl');
-
-    const prices = await listPricesByProvider(exec.id);
-    const modelId = (
-      body.modelId ??
-      prices[0]?.modelId ??
-      process.env['SCNET_MODEL_ID'] ??
-      'gpt-4o-mini'
-    ).trim();
-    return makeGatewayChat({ baseUrl: exec.baseUrl, apiKey: exec.apiKey, modelId });
-  }
-
-  const providers = await listProviderViews();
-  const active = providers.find(
-    (p) => p.isActive && p.name !== FIXTURE_PROVIDER.name && p.baseUrl !== null,
-  );
-  if (active) {
-    const exec = await getProviderForExecution(active.id);
-    if (exec) {
-      const prices = await listPricesByProvider(exec.id);
-      const modelId = (
-        body.modelId ??
-        prices[0]?.modelId ??
-        process.env['SCNET_MODEL_ID'] ??
-        ''
-      ).trim();
-      if (modelId !== '') {
-        return makeGatewayChat({ baseUrl: exec.baseUrl, apiKey: exec.apiKey, modelId });
-      }
-    }
-  }
-
-  const fromEnv = pickEnvModelCredentials(body.modelId);
-  if (fromEnv) {
-    return makeGatewayChat(fromEnv);
-  }
-
-  throw new GatewayUnavailableError(
-    '未配置可用大模型：请在 .env 配置 SCNET_* 凭据或启用非 fixture 模型厂商',
-  );
-}
+export type SynthesizeChatOutcome = LlmChatOutcome;
+export type SynthesizeChat = LlmChatFn;
 
 function buildSynthesizeMessages(context: string, count: number): ChatMessage[] {
   return [
@@ -247,7 +115,12 @@ export async function synthesizeDatasetCases(
   deps?: { readonly chat?: SynthesizeChat },
 ): Promise<SynthesizeResponse> {
   const body = SynthesizeRequestSchema.parse(raw);
-  const chat = deps?.chat ?? (await resolveSynthesizeChat(body));
+  const chat =
+    deps?.chat ??
+    (await resolvePlatformLlmChat({
+      modelProviderId: body.modelProviderId,
+      modelId: body.modelId,
+    }));
 
   const outcome = await chat({
     messages: buildSynthesizeMessages(body.context, body.count),
