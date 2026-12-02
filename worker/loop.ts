@@ -243,6 +243,7 @@ export async function processRun(runId: string, claimEpoch: number): Promise<voi
             outputText: outcome.outputText,
             outputRaw: outcome.outputRaw,
             retrievalReturned: outcome.retrievalReturned,
+            trace: outcome.trace,
             status: outcome.status,
             errorMessage: outcome.errorMessage,
             score: outcome.score,

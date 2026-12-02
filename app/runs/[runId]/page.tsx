@@ -32,6 +32,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { LiveRunProgressBar } from '@/components/runs/live-run-progress-bar';
 import { RunPipelineRail } from '@/components/runs/run-pipeline-rail';
 import { StreamConnectionIndicator } from '@/components/runs/stream-connection-indicator';
+import { TraceRouteIndicator, TraceTimeline } from '@/components/runs/trace-timeline';
 import { useApi } from '@/lib/ui/use-api';
 import { milestoneOf } from '@/lib/ui/run-stream-client';
 import { useRunStream } from '@/lib/ui/use-run-stream';
@@ -300,7 +301,7 @@ export default function RunDetailPage(): React.ReactElement {
         id: 'query',
         header: 'Query 摘要',
         cell: (r) => (
-          <span className="block max-w-[26ch] truncate text-body" title={r.querySummary}>
+          <span className="block max-w-[20ch] truncate text-body" title={r.querySummary}>
             {r.querySummary}
           </span>
         ),
@@ -330,15 +331,21 @@ export default function RunDetailPage(): React.ReactElement {
       {
         id: 'operators',
         header: '各算子得分',
-        cell: (r) => (
-          <span className="num-mono block max-w-[30ch] truncate text-2xs text-muted-foreground">
-            {operatorScoresSummary(
-              r.operatorScores === null
-                ? null
-                : r.operatorScores.map((o) => ({ key: o.key, score: o.score })),
-            )}
-          </span>
-        ),
+        cell: (r) => {
+          const summary = operatorScoresSummary(
+            r.operatorScores === null
+              ? null
+              : r.operatorScores.map((o) => ({ key: o.key, score: o.score })),
+          );
+          return (
+            <span
+              className="num-mono block max-w-[24ch] truncate text-2xs text-muted-foreground"
+              title={summary}
+            >
+              {summary}
+            </span>
+          );
+        },
       },
       {
         id: 'latency',
@@ -424,6 +431,15 @@ export default function RunDetailPage(): React.ReactElement {
           </button>
         ),
         srOnlyHeader: '（打开该条 Case 的诊断抽屉）',
+      },
+      {
+        id: 'trace',
+        header: '轨迹',
+        cell: (r) => (
+          <div className="flex justify-center">
+            <TraceRouteIndicator trace={r.trace ?? null} />
+          </div>
+        ),
       },
     ],
     [openCase, effectiveHumanLabel, labelingKey, submitHumanLabel],
@@ -882,6 +898,11 @@ function CaseInspector({
               {data.result.errorMessage === null ? null : (
                 <p className="text-2xs text-eval-fail">{data.result.errorMessage}</p>
               )}
+            </Section>
+
+            {/* M7 阶段二 · Trace Timeline 执行轨迹 */}
+            <Section title="Trace Timeline · 执行轨迹">
+              <TraceTimeline trace={data.result.trace ?? null} />
             </Section>
 
             {/* 区块 4 · 检索上下文 */}

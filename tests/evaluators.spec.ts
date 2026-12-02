@@ -68,7 +68,15 @@ describe('GET /api/evaluators · 内置清单 + 裁判模板', () => {
     const emptyBody = (await empty.json()) as { items: EvaluatorTemplate[]; page: { total: number } };
     const builtinKeys = emptyBody.items.filter((i) => i.isBuiltin).map((i) => i.key);
     expect(builtinKeys).toEqual(
-      expect.arrayContaining(['recall_at_k', 'mrr', 'ndcg_at_k', 'json_schema', 'regex', 'numeric_fidelity']),
+      expect.arrayContaining([
+        'recall_at_k',
+        'mrr',
+        'ndcg_at_k',
+        'json_schema',
+        'regex',
+        'numeric_fidelity',
+        'tool_sequence_match',
+      ]),
     );
     expect(emptyBody.items.every((i) => i.kind === 'rule')).toBe(true);
 
