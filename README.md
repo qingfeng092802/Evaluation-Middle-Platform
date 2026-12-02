@@ -1,124 +1,166 @@
+<!-- README_SYNC: source=main@6b80354; updated=2026-12-02 -->
+
+<p align="center">
+  简体中文 · <a href="./README_EN.md">English</a>
+</p>
+
+<div align="center">
+
 # 评测中台（Evaluation Middle Platform）
 
-**目标**：把「改 prompt / 换模型 / 换 RAG 之后是否退化」变成可用同一套评测集反复回归、全链路可复现、数据与成本可审计的工程门禁。
+### 面向工程团队的 LLM / Agent 回归评测与 CI 质量门禁工作台
 
-> **5 秒体验完整评测闭环**：只需在 `src/` 目录下运行一键脚本 **`quickstart`**，即可自动检查 Docker、拉起 PostgreSQL 16、生成 `.env`、执行迁移与演示种子、并启动全栈服务（控制台 `http://127.0.0.1:3000` · API 文档 `http://127.0.0.1:3000/api-docs`）。
-> - **Windows (PowerShell)**：`cd src && .\quickstart.ps1`
-> - **macOS / Linux**：`cd src && chmod +x quickstart.sh && ./quickstart.sh`
+[![GitHub Stars](https://img.shields.io/github/stars/qingfeng092802/Evaluation-Middle-Platform?style=for-the-badge&logo=github&label=Stars&color=0ea5e9)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/stargazers)
+[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-2563eb?style=for-the-badge&logo=git&logoColor=white)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/releases/tag/v1.0.0)
+[![Runtime](https://img.shields.io/badge/Node_%3E%3D20_|_Next.js_15_|_PG_16-1f2937?style=for-the-badge)](./package.json)
+[![Tests 982 passed](https://img.shields.io/badge/tests-982%20passed%20(89%20files)-16a34a?style=for-the-badge)](./tests)
+[![Last Commit](https://img.shields.io/github/last-commit/qingfeng092802/Evaluation-Middle-Platform/main?style=for-the-badge&color=334155)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/commits/main)
+[![GitHub Issues](https://img.shields.io/github/issues/qingfeng092802/Evaluation-Middle-Platform?style=for-the-badge&color=475569)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/issues)
 
-> 仓库拓扑说明：`D:\Evaluation Middle Platform\src` 是唯一的 Git 源码主仓（`origin`: `qingfeng092802/Evaluation-Middle-Platform`）；原 `D:\pingcezhongtai\web` 已归档停止独立开发，全部前后端能力均已收敛至此全栈仓。
+**如果这套评测与 CI 门禁工作台对你的工程团队有帮助，欢迎点亮右上角 <a href="https://github.com/qingfeng092802/Evaluation-Middle-Platform/stargazers">Star</a> 支持维护并让更多需要可复现评测闭环的开发者看到它。**
 
----
+<img src="./docs/screenshots/demo-console-tour.gif" alt="Evaluation Middle Platform Dark Console 真实交互演示：主题切换、AI 合成、Kappa 校准、SVG Trace、APO 优化与 API 文档" width="100%" />
 
-## 核心能力与里程碑状态（M1 – M5 + 安全加固与真模型闭环）
-
-目前已完成 **M1 – M5 全部里程碑（含 `v0.2.0-m5` 注解标签）** 及后继生产级安全加固与真模型破冰验证：
-
-- **M1 · 不可变数据底座与确定性评测（`v0.1.0-m1`）**
-  - 版本与快照不可变（PostgreSQL 触发器硬约束 `dataset_versions`、`dataset_cases`、`target_versions`、`eval_case_results`、`run_evaluators`、`eval_runs` 终态冻结）。
-  - 6 个确定性内置算子：`recall_at_k` / `mrr` / `ndcg_at_k` / `json_schema` / `regex` / `numeric_fidelity`。
-  - Postgres 异步任务队列（`claim_next_run()`）、心跳租约与僵尸回收（`reclaim_stale_runs()`）。
-- **M2 · 多模型统一网关、LLM 裁判与 SSE 并发跑批（`v0.1.0-m2`）**
-  - 厂商凭证使用 `PROVIDER_KEY_SECRET` 以 **AES-256-GCM 密文落库**，支持直连 OpenAI 兼容网关或 **LiteLLM Sidecar 容器**路由（详见 [`docs/LITELLM-SETUP.md`](docs/LITELLM-SETUP.md)）。
-  - `model_prices` 为平台成本**唯一事实源**，`eval_case_results` 按实时精确 token 用量自动生成 `cost_target` / `cost_judge` / `cost_total`。
-  - 支持 LLM-as-a-Judge 裁判算子、`p-limit` 并发控制、`gateway_idempotency` 幂等占位与 `SSE`（`GET /api/runs/[runId]/stream`）快照 + 实时增量推流。
-- **M3 · 双版本 A/B 对比与 Badcase 诊断（`v0.1.0-m3`）**
-  - `/runs/compare` 对比工作台与严格不可比拦截（`describeIncomparable`）、双栏 Case Diff 诊断抽屉、`case_human_labels` 只增不改人工缺陷标注。
-  - 基线提名与审批闭环（ROLE-A 提名 → ROLE-B 确认/驳回）。
-- **M4 · CI 拉取门禁、成本台账与 T2 外部 Target（`v0.1.0-m4`）**
-  - 回归门禁规则与 **CI 拉取模式**（`callback_tokens` SHA-256 哈希鉴权 + `GET /api/gates/results/[runId]`）及飞书/企微/Webhook 出站留痕（`outbound_dispatch_logs`）。
-  - 全局 4 维成本对账台账（`/ledger`）、自定义算子库（`/evaluators`）与 T2 外部 HTTP Endpoint Target（密文头存储与运行期解密）。
-- **M5 · GitHub 原生 Webhook 推入模式与协作式取消（`v0.2.0-m5`）**
-  - **GitHub 推入模式**：`POST /api/integrations/github/webhook`（HMAC-SHA256 验签）、`webhook_deliveries` 只追加投递账本（重放返回 `DEDUPED`）、`pr_trigger_rules` 规则匹配与 Commit Status 自动回写，并在 `/settings` 提供集成管理、规则配置与投递历史面板。
-  - **协作式取消**：`eval_runs.cancel_requested` 协同通道 + `POST /api/runs/[runId]/cancel` 接口，Worker 在每条 Case 边界实时检查并安全中止入终态 `CANCELLED`。
-- **双 Key 鉴权防线与真模型 T1 首跑**
-  - **双 Key + HttpOnly Cookie 写鉴权**：`middleware.ts` 与 `lib/api/auth.ts` 对全部写操作（`POST` / `PUT` / `PATCH` / `DELETE`）强制常量时间校验 `PLATFORM_API_KEY`（ROLE-A）或 `PLATFORM_ADMIN_KEY`（ROLE-B），未配置 Key 时 fail-closed 返回 `401`；基线裁定接口强制要求 ROLE-B（否则 `403`）；Webhook HMAC 与 CI 回调 Token 保持独立验签放行；顶部栏提供「Key 解锁」写入 HttpOnly Cookie。
-  - **真模型闭环与生产构建**：`scripts/e2e-real-t1.ts` 已对真实 OpenAI 兼容大模型跑通端到端 T1 评测、token 统计与单价结算；`npm run build` 生产构建通过。
+</div>
 
 ---
 
-## 技术栈与架构概览
+## 为什么做评测中台
 
-- **全栈框架**：Node.js >= 20 · Next.js 15 App Router · React 19 · TypeScript 5
-- **UI 与可视化**：Tailwind CSS 3.4 · Radix UI · TanStack Table v8 · ECharts 5 · Lucide Icons · Sonner
-- **数据层与队列**：PostgreSQL 16（Docker）· Drizzle ORM · **21 张核心/横切表** · **26 个顺序迁移（`0001`–`0026`）** · **22 个数据库触发器**
-- **包与工作区**：`contracts/`（`@eval-platform/contracts` 独立包，含 Zod Schema 与 `openapi.yaml` 契约）
-- **测试体系**：Vitest 全量集成与契约测试套件
+改一段 Prompt、换一个模型或调整 RAG 检索后，团队最常遇见的困境是：**回答看起来变差了，但永远说不清是模型退化，还是评测集自己变严了；跑完评测算不准真实花费，更没法在 PR 合并前自动拦住退化。**
 
----
+本仓库把“发现退化 -> 定位链路 -> 人工校准 -> 优化回归 -> CI 门禁卡点”收敛成一套可本地一键拉起的单仓工程底座：
 
-## 目录结构（`src/`）
-
-| 路径 | 职责 |
-|---|---|
-| `app/` | Next.js App Router 页面（`/runs`、`/runs/new`、`/runs/[runId]`、`/runs/compare`、`/datasets`、`/targets`、`/evaluators`、`/ledger`、`/settings`）与 API 路由 |
-| `components/` | UI 基础原语、App Shell（含「Key 解锁」与主题切换）、图表、表格列与 Diff 抽屉 |
-| `contracts/` | `@eval-platform/contracts` 可编译契约、表/触发器索引与 `openapi.yaml` |
-| `db/` | `0001`–`0026` SQL 迁移脚本、Drizzle Schema 与 Repository 层 |
-| `lib/` | 网关客户端与密钥加解密、双 Key 鉴权、算子实现、门禁引擎、GitHub Webhook/Status 逻辑、SSE 与 ECharts 主题 |
-| `worker/` | Postgres 任务领取、心跳续约、僵尸回收、`p-limit` 并发与 Case 边界取消循环 |
-| `scripts/` | `dev-all.ts`、`e2e-real-t1.ts`、`github-ci-simulator.ts`、`ci-pull-simulator.ts`、`check-tokens.mjs` 等 |
-| `tools/` | 本地 Fixture 网关（默认端口 `18787`）与 LiteLLM Sidecar 容器配置模板 |
-| `docs/` | 研发事实文档、架构决策、设计与里程碑规格（唯一研发交接事实源见 [`docs/HANDOFF.md`](docs/HANDOFF.md)） |
+| 痛点维度 | 手工经验 / 零散脚本评估 | 评测中台（Evaluation Middle Platform `v1.0.0`） |
+|---|---|---|
+| **样本与版本** | 本地 CSV/JSONL 随手修改，历史对比口径漂移 | **不可变快照 + 触发器锁死**：规范化 `content_hash` 去重，9 张核心表数据库层禁止 `UPDATE`/`DELETE` |
+| **过程与路径观测** | 只看最终文本输出，Agent 调错工具也给高分 | **Agent Trace + `tool_sequence_match`**：记录多步 Thought/Tool Call，SVG 时间轴定位偏航节点 |
+| **成本核算可信度** | 混用各家网关估算账单，历史调价无法复算 | **平台 `model_prices` 唯一事实源**：建 Run 时快照单价，`cost_target` / `cost_judge` 四维台账精确对账 |
+| **人机一致性校准** | 依赖人工零散抽查或无校验盲信 LLM Judge | **只增不改人工盲评 + Cohen's Kappa**：支持实时校准、自动识别零样本与 `ZERO_VARIANCE` 边界 |
+| **退化修复闭环** | 手工翻日志对照差异，凭感觉改 Prompt | **AB 双栏 Diff + APO 一键优化**：对比 `REGRESSED` 样本，自动生成原因分析与优化后 Prompt |
+| **CI/CD 卡点落地** | 跑完人工发群截图，缺少可机器裁决门槛 | **L1/L2/L3 门禁 + 双模式接入**：支持 CI 回调 Token 拉取与 GitHub Webhook 推入，并发超限支持协作取消 |
 
 ---
 
-## 快速开始与日常门禁
+## 5 步快速启动（Quickstart）
 
-### 方式 A：一键启动（推荐）
+本地只需安装 **Docker Desktop / Engine** 与 **Node.js >= 20**，执行 `quickstart` 脚本即可自动完成环境检测、`.env` 生成、PostgreSQL 16 拉起、29 个 SQL 迁移、幂等演示种子与全栈服务启动。
 
-只需运行 `quickstart`，5 秒体验完整评测闭环（自动检查 Docker 状态、拉起 PostgreSQL、复制 `.env`、执行迁移与 Seed 数据，并启动 `dev:all`）：
+```bash
+# 1. Clone repository & enter source root
+git clone https://github.com/qingfeng092802/Evaluation-Middle-Platform.git
+cd Evaluation-Middle-Platform/src
+```
 
 ```powershell
-# Windows (PowerShell)
-cd "D:\Evaluation Middle Platform\src"
+# 2A. Windows (PowerShell): 1-command startup
 .\quickstart.ps1
 ```
 
 ```bash
-# macOS / Linux
-cd "Evaluation Middle Platform/src"
+# 2B. macOS / Linux: 1-command startup
 chmod +x quickstart.sh && ./quickstart.sh
 ```
 
-> 详细使用流程（Key 解锁权限、数据集导入与 AI 合成、并发跑批、Kappa 一致性校准、APO 自动优化）见 [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md)。
+```text
+启动后控制台与调试入口（100% 本地闭环，零外部 CDN 或字体请求）：
+- 评测控制台：http://127.0.0.1:3000
+- OpenAPI 文档：http://127.0.0.1:3000/api-docs
+- Prometheus 指标：http://127.0.0.1:3000/api/metrics
+- 本地 Fixture 网关：http://127.0.0.1:18787/health
+```
 
-### 方式 B：分步手动启动
+> 首次体验写入操作（创建评测集/目标/发起跑批/人工盲评），请复制 `.env` 中 `PLATFORM_API_KEY`（研发写权限）或 `PLATFORM_ADMIN_KEY`（含基线终审权限）至顶栏「Key 解锁」。完整操作手册见 [`docs/USER-GUIDE.md`](./docs/USER-GUIDE.md)。
+
+<details>
+<summary>展开查看：真模型端到端验证与提交前全量门禁命令</summary>
 
 ```bash
-cd "D:/Evaluation Middle Platform/src"
-
-# 1. 复制环境变量并配置必需密钥（DATABASE_URL / PROVIDER_KEY_SECRET / PLATFORM_API_KEY / PLATFORM_ADMIN_KEY）
-cp .env.example .env
-
-# 2. 启动 PostgreSQL 16 并执行迁移
-npm run db:up
-npm run db:migrate
-
-# 3. 启动全栈开发监督进程（db → migrate → seed → fixture:18787 → worker → next:3000）
-npm run dev:all
-
-# 4. 可选：按 docs/LITELLM-SETUP.md 配置真实大模型网关并执行端到端 T1 首跑
+# Optional: Run real OpenAI-compatible target E2E verification (requires SCNET_* / provider key in .env)
 npx tsx scripts/e2e-real-t1.ts
-```
 
-提交前全量门禁与生产构建：
+# Quality gates & test suite (isolated eval_platform_test DB)
+npm run typecheck
+npm run lint:design
+npm test
+npm run build
+```
 
 ```bash
-npm run typecheck             # TypeScript 与 contracts 包类型检查
-npm run lint:design           # ESLint + Stylelint + 设计 Token 检查（check:tokens）
-npm test                      # Vitest 全量单测与真实 PostgreSQL 集成测试（独立连接 eval_platform_test）
-npm run build                 # Next.js 生产构建检查
-npm run check:datasets-render # 运行中 dev:all 页面的 Playwright/HTTP 渲染探针
+# Scrape runtime observability metrics in Prometheus text or JSON format
+curl -s http://127.0.0.1:3000/api/metrics
+curl -s -H "Accept: application/json" http://127.0.0.1:3000/api/metrics
 ```
 
-> 若跑测试出现浏览器用例跳过（`[pw-local] 未找到 playwright-core`），请设置 `PW_CORE_PATH` 环境变量指向可用的 `playwright-core/index.js`（PowerShell 示例：`$env:PW_CORE_PATH='.../node_modules/playwright-core/index.js'`）。
+</details>
 
 ---
 
-## 研发入口导航
+## 核心功能实景展示
 
-1. 协作红线与工程纪律：[`AGENTS.md`](AGENTS.md)
-2. 最新研发事实源与交接状态：[`docs/HANDOFF.md`](docs/HANDOFF.md)
-3. LiteLLM 容器与真模型接入指引：[`docs/LITELLM-SETUP.md`](docs/LITELLM-SETUP.md)
-4. 工程规则与视觉设计规范：[`docs/工程规则.md`](docs/工程规则.md)、[`docs/facts/DESIGN.md`](docs/facts/DESIGN.md)
+### 1. AI 数据集合成与不可变版本校验（PG-05 `/datasets`）
+支持上传/粘贴 JSONL 与 RFC4180 CSV 行号级诊断校验；内置基于 `.env` 模型配置或活跃厂商的「AI 合成题目」，结构化生成问答对与真实 Token 消耗统计，一键回填创建不可变版本。
+
+![AI 合成评测集弹窗](./docs/screenshots/pg05-ai-synthesize.png)
+
+### 2. 只增不改人工盲评与 Cohen's Kappa 实时校准（PG-03 `/runs/[runId]`）
+支持在运行明细表或抽屉对每条样本进行「通过 / 不通过」只增不改追加标注；服务端提取最新人工判决对比机评得分（`score >= 0.6`），即时计算 Kappa 系数并严格守护零样本与零方差边界。
+
+![人工盲评与 Kappa 一致性实时校准](./docs/screenshots/pg03-pg04-kappa-label.png)
+
+### 3. Agent Trace 过程观测与 `tool_sequence_match`（PG-04）
+内置 `tool_sequence_match` 过程算子校验工具调用子序列（缺失 Trace 返回 `score: null` 不稀释总分）；诊断抽屉通过纯 SVG 时间轴直观还原每步思考、工具调用入参、耗时与终点状态。
+
+![PG-04 纯 SVG Trace 时间轴诊断抽屉](./docs/screenshots/pg04-trace-badcase.png)
+
+### 4. 双版本 A/B 对比与 APO 一键优化 Prompt（PG-08 `/runs/compare`）
+同一数据集版本的双 Run 支持 Split / Unified 双栏代码级 Diff 与算子雷达图切换；针对 `REGRESSED` 退化样本可直接唤起 APO 自动归因与 Prompt 改写弹窗（支持 T2 外部目标手填原 Prompt 兜底）。
+
+![APO Prompt 自动优化左右对比弹窗](./docs/screenshots/pg08-apo-optimize-dialog.png)
+
+### 5. Dark Console OpenAPI 3.1 交互式文档控制台（`/api-docs`）
+直接解析仓库唯一契约 [`contracts/openapi.yaml`](./contracts/openapi.yaml)（43 条路径 / 69 个 Schema），内网零外链渲染并集成语义 CSS 变量暗黑主题与同源认证联调。
+
+![/api-docs Dark Console 交互文档控制台](./docs/screenshots/api-docs-dark-console.png)
+
+---
+
+## 系统架构与能力边界
+
+```text
+D:\Evaluation Middle Platform\src  (Git Root · package: eval-platform)
+├── app/            # Next.js 15 App Router (11 页面 + 46 个 API route.ts + 全局 ErrorBoundary)
+├── components/     # Radix UI + Tailwind Dark Console 控件、SVG TraceTimeline、Swagger 查看器
+├── contracts/      # @eval-platform/contracts 独立包（Zod 唯一字段事实源 + openapi.yaml）
+├── db/             # 29 个顺序 SQL 迁移（0001..0029）· 22 张表 · 22 个不可变触发器 · Drizzle 查询层
+├── lib/            # AES-256-GCM 密文加解密、7 个内置算子 + Judge、Kappa 引擎、Prometheus 指标
+├── worker/         # 独立常驻任务进程（claim_next_run SKIP LOCKED + p-limit 并发 + 协作边界取消）
+├── scripts/        # dev-all.ts、e2e-real-t1.ts、check-tokens.mjs、pw-local.ts
+└── docs/           # 操作手册、安全治理报告、多租户架构预研与事实规格文档
+```
+
+### 实测工程基线（`v1.0.0` · `main@6b80354`）
+- **自动化测试**：Vitest 89 个测试文件、**`982 passed` / `0 failed` / `0 skipped`**（含真实 PostgreSQL `eval_platform_test` 隔离测试与注入 `PW_CORE_PATH` 的 Edge 真实浏览器渲染/键盘/交互测试）。
+- **并发与容灾实测**（M6 200 题基准）：并发 `concurrency=32` 全量 200 题耗时 **`4.13 秒`**（`48.45 cases/s`，SSE 全帧 1:1 无漏发），半程触发 `POST /api/runs/{id}/cancel` 在 **`227 ms`** 内切入终态 `CANCELLED`。
+- **生产级可观测性**：内置 `GET /api/metrics`（`process_cpu_user_seconds_total`、`nodejs_heap_size_used_bytes`、`eval_runs_total{status}`、`http_request_duration_seconds` P95、`db_pool_*`），支持可选 `METRICS_BEARER_TOKEN`；全局前端异常经凭据脱敏后写入 `frontend_error_logs` 而不回传给终端用户。
+
+### 适用范围与当前限制
+- **单工作区默认形态**：当前运行时按单租户交付（`datasets` 与 `targets` 保留 `workspace_id='default'`）；多租户演进路径（共享表 + PostgreSQL Row Level Security、JWT `tenant_id` 与 `withTenantTx`）已在 [`docs/ARCHITECTURE-TENANT.md`](./docs/ARCHITECTURE-TENANT.md) 完成架构预研，尚未改写现有表结构。
+- **数据回流物理隔离**：评测得分、人工盲评标签与 Badcase 记录禁止回流用作模型训练或微调语料。
+- **依赖治理说明**：已通过 `overrides` 强制锁定 `cross-spawn@7.1.2`（消除 Critical）及 `js-yaml@4.3.2`；涉及破坏性大版本升级的依赖项（如 Zod 4 / Next 16 / Drizzle 0.45 / Vitest 5）暂缓升级，风险与缓解边界完整记录于 [`docs/SECURITY.md`](./docs/SECURITY.md)。
+- **仓库许可状态**：本仓库当前**尚未放置 `LICENSE` 文件**（仅供团队内审阅与本地自托管部署使用；如需公开发布开源或商业授权分发，需先补齐正式许可证文件）。
+
+---
+
+## 文档索引
+
+- 用户操作手册（解锁、导入、合成、并发跑批、Kappa 校准与 APO 优化）：[`docs/USER-GUIDE.md`](./docs/USER-GUIDE.md)
+- OpenAPI 契约骨架：[`contracts/openapi.yaml`](./contracts/openapi.yaml)
+- 依赖安全治理报告：[`docs/SECURITY.md`](./docs/SECURITY.md)
+- 多租户 RLS 架构预研：[`docs/ARCHITECTURE-TENANT.md`](./docs/ARCHITECTURE-TENANT.md)
+- LiteLLM Sidecar 与真模型配置：[`docs/LITELLM-SETUP.md`](./docs/LITELLM-SETUP.md)
+- 工程规则、视觉 Token 规范与交接基线：[`docs/工程规则.md`](./docs/工程规则.md) · [`docs/facts/DESIGN.md`](./docs/facts/DESIGN.md) · [`docs/HANDOFF.md`](./docs/HANDOFF.md) · [`AGENTS.md`](./AGENTS.md)
+
+---
+
+如果这个项目帮你把 Prompt 调优、Agent 路径观测或 CI 回归卡点落到了实处，欢迎点亮一个 [**Star**](https://github.com/qingfeng092802/Evaluation-Middle-Platform/stargazers) 方便随时回查；也欢迎点击 [**Watch Releases**](https://github.com/qingfeng092802/Evaluation-Middle-Platform/releases) 或通过 [**Issues**](https://github.com/qingfeng092802/Evaluation-Middle-Platform/issues) 提交建议与真实评测场景反馈。
