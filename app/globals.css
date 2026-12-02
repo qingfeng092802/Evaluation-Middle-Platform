@@ -235,3 +235,252 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Swagger UI Dark Console 样式适配（/api-docs）。
+ * 全部色彩引用本文件头部定义的语义 CSS 变量，零裸色值。
+ * 选择器前加 .eval-swagger 提高特异性，稳压后载入的 swagger-ui.css。
+ */
+.eval-swagger .swagger-ui {
+  color: hsl(var(--foreground));
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+}
+
+.eval-swagger .swagger-ui .topbar {
+  display: none;
+}
+
+.eval-swagger .swagger-ui .wrapper {
+  max-width: 100%;
+  padding: 0 1rem 1.5rem;
+}
+
+.eval-swagger .swagger-ui .info {
+  margin: 1rem 0;
+}
+
+.eval-swagger .swagger-ui .info .title small {
+  background-color: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+  border-radius: 4px;
+  color: hsl(var(--foreground));
+}
+
+.eval-swagger .swagger-ui .info .title small.version-stamp {
+  background-color: hsl(var(--eval-pass-bg));
+  border: 1px solid hsl(var(--eval-pass-border));
+  color: hsl(var(--eval-pass-fg));
+}
+
+.eval-swagger .swagger-ui .info .title,
+.eval-swagger .swagger-ui .info h1,
+.eval-swagger .swagger-ui .info h2,
+.eval-swagger .swagger-ui .info h3,
+.eval-swagger .swagger-ui .info h4,
+.eval-swagger .swagger-ui .info li,
+.eval-swagger .swagger-ui .info p,
+.eval-swagger .swagger-ui .info table,
+.eval-swagger .swagger-ui h4,
+.eval-swagger .swagger-ui h5,
+.eval-swagger .swagger-ui label,
+.eval-swagger .swagger-ui .opblock-tag,
+.eval-swagger .swagger-ui .opblock .opblock-summary-path,
+.eval-swagger .swagger-ui .opblock .opblock-summary-path__deprecated,
+.eval-swagger .swagger-ui .opblock .opblock-summary-description,
+.eval-swagger .swagger-ui .opblock .opblock-section-header h4,
+.eval-swagger .swagger-ui .opblock-description-wrapper p,
+.eval-swagger .swagger-ui .opblock-external-docs-wrapper p,
+.eval-swagger .swagger-ui .opblock-title_normal p,
+.eval-swagger .swagger-ui .response-col_status,
+.eval-swagger .swagger-ui .response-col_description,
+.eval-swagger .swagger-ui .response-col_links,
+.eval-swagger .swagger-ui .responses-inner h4,
+.eval-swagger .swagger-ui .responses-inner h5,
+.eval-swagger .swagger-ui table thead tr th,
+.eval-swagger .swagger-ui table thead tr td,
+.eval-swagger .swagger-ui table tbody tr td,
+.eval-swagger .swagger-ui .parameter__name,
+.eval-swagger .swagger-ui .parameter__type,
+.eval-swagger .swagger-ui .prop-name,
+.eval-swagger .swagger-ui .model,
+.eval-swagger .swagger-ui .model-title,
+.eval-swagger .swagger-ui .json-schema-2020-12__title,
+.eval-swagger .swagger-ui .json-schema-2020-12-property .json-schema-2020-12__title,
+.eval-swagger .swagger-ui .json-schema-2020-12-json-viewer__name,
+.eval-swagger .swagger-ui .json-schema-2020-12-json-viewer__value,
+.eval-swagger .swagger-ui .tab li,
+.eval-swagger .swagger-ui .tab li button.tablinks,
+.eval-swagger .swagger-ui .btn {
+  color: hsl(var(--foreground));
+}
+
+.eval-swagger .swagger-ui .renderedMarkdown p,
+.eval-swagger .swagger-ui .renderedMarkdown li,
+.eval-swagger .swagger-ui .markdown p,
+.eval-swagger .swagger-ui .markdown li,
+.eval-swagger .swagger-ui .opblock-tag small,
+.eval-swagger .swagger-ui .parameter__in,
+.eval-swagger .swagger-ui .prop-format,
+.eval-swagger .swagger-ui .json-schema-2020-12-keyword--description,
+.eval-swagger .swagger-ui .json-schema-2020-12__attribute {
+  color: hsl(var(--body-foreground));
+}
+
+.eval-swagger .swagger-ui .scheme-container,
+.eval-swagger .swagger-ui .opblock .opblock-section-header,
+.eval-swagger .swagger-ui .opblock .opblock-section-header > label {
+  background-color: hsl(var(--muted));
+  border-color: hsl(var(--border));
+  box-shadow: none;
+  color: hsl(var(--foreground));
+}
+
+.eval-swagger .swagger-ui .opblock-tag {
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.eval-swagger .swagger-ui .opblock-tag:hover {
+  background-color: hsl(var(--muted) / 0.5);
+}
+
+.eval-swagger .swagger-ui .opblock {
+  background-color: hsl(var(--background));
+  border-color: hsl(var(--border));
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.eval-swagger .swagger-ui .opblock .opblock-summary {
+  border-color: hsl(var(--border));
+}
+
+.eval-swagger .swagger-ui .opblock .opblock-summary-control:focus {
+  outline: none;
+}
+
+.eval-swagger .swagger-ui .opblock .opblock-summary-path,
+.eval-swagger .swagger-ui .opblock .opblock-summary-operation-id,
+.eval-swagger .swagger-ui .parameter__name,
+.eval-swagger .swagger-ui .parameter__type,
+.eval-swagger .swagger-ui .response-col_status,
+.eval-swagger .swagger-ui code,
+.eval-swagger .swagger-ui pre {
+  font-family: 'JetBrains Mono', SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.eval-swagger .swagger-ui .opblock.opblock-get {
+  background-color: hsl(var(--eval-running-bg) / 0.45);
+  border-color: hsl(var(--eval-running-border));
+}
+
+.eval-swagger .swagger-ui .opblock.opblock-get .opblock-summary-method {
+  background-color: hsl(var(--eval-running-fg));
+  color: hsl(var(--primary-foreground));
+}
+
+.eval-swagger .swagger-ui .opblock.opblock-post {
+  background-color: hsl(var(--eval-pass-bg) / 0.45);
+  border-color: hsl(var(--eval-pass-border));
+}
+
+.eval-swagger .swagger-ui .opblock.opblock-post .opblock-summary-method {
+  background-color: hsl(var(--eval-pass-fg));
+  color: hsl(var(--primary-foreground));
+}
+
+.eval-swagger .swagger-ui .opblock.opblock-patch,
+.eval-swagger .swagger-ui .opblock.opblock-put {
+  background-color: hsl(var(--eval-warn-bg) / 0.45);
+  border-color: hsl(var(--eval-warn-border));
+}
+
+.eval-swagger .swagger-ui .opblock.opblock-patch .opblock-summary-method,
+.eval-swagger .swagger-ui .opblock.opblock-put .opblock-summary-method {
+  background-color: hsl(var(--eval-warn-fg));
+  color: hsl(var(--primary-foreground));
+}
+
+.eval-swagger .swagger-ui .opblock.opblock-delete {
+  background-color: hsl(var(--eval-fail-bg) / 0.45);
+  border-color: hsl(var(--eval-fail-border));
+}
+
+.eval-swagger .swagger-ui .opblock.opblock-delete .opblock-summary-method {
+  background-color: hsl(var(--eval-fail-fg));
+  color: hsl(var(--primary-foreground));
+}
+
+.eval-swagger .swagger-ui table thead tr td,
+.eval-swagger .swagger-ui table thead tr th,
+.eval-swagger .swagger-ui table tbody tr td {
+  border-color: hsl(var(--border));
+}
+
+.eval-swagger .swagger-ui input[type='text'],
+.eval-swagger .swagger-ui input[type='password'],
+.eval-swagger .swagger-ui input[type='search'],
+.eval-swagger .swagger-ui select,
+.eval-swagger .swagger-ui textarea,
+.eval-swagger .swagger-ui .filter .operation-filter-input {
+  background-color: hsl(var(--card));
+  border: 1px solid hsl(var(--input));
+  border-radius: 4px;
+  color: hsl(var(--foreground));
+}
+
+.eval-swagger .swagger-ui .btn {
+  background-color: hsl(var(--card));
+  border-color: hsl(var(--border));
+  box-shadow: none;
+}
+
+.eval-swagger .swagger-ui .btn:hover {
+  background-color: hsl(var(--muted));
+}
+
+.eval-swagger .swagger-ui .btn.cancel {
+  background-color: hsl(var(--eval-fail-bg));
+  border-color: hsl(var(--eval-fail-border));
+  color: hsl(var(--eval-fail-fg));
+}
+
+.eval-swagger .swagger-ui .btn.execute {
+  background-color: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.eval-swagger .swagger-ui section.models,
+.eval-swagger .swagger-ui section.models.is-open h4,
+.eval-swagger .swagger-ui .model-container,
+.eval-swagger .swagger-ui .model-box,
+.eval-swagger .swagger-ui .json-schema-2020-12-body {
+  background-color: hsl(var(--background));
+  border-color: hsl(var(--border));
+}
+
+.eval-swagger .swagger-ui .opblock-body pre.microlight,
+.eval-swagger .swagger-ui .microlight,
+.eval-swagger .swagger-ui pre.example,
+.eval-swagger .swagger-ui .renderedMarkdown code {
+  background-color: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+
+.eval-swagger .swagger-ui svg.arrow,
+.eval-swagger .swagger-ui .expand-operation svg,
+.eval-swagger .swagger-ui .opblock-control-arrow svg,
+.eval-swagger .swagger-ui .models-control svg,
+.eval-swagger .swagger-ui .json-schema-2020-12-accordion svg,
+.eval-swagger .swagger-ui .copy-to-clipboard button svg {
+  fill: hsl(var(--muted-foreground));
+}
+
+.eval-swagger .swagger-ui .dialog-ux .modal-ux {
+  background-color: hsl(var(--card));
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+

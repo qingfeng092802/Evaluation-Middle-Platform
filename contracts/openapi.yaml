@@ -1193,7 +1193,7 @@ paths:
     post:
       tags: [providers]
       summary: 新增厂商与密钥
-      description: `apiKey` 明文仅在本请求体内出现一次；服务端加密后立即弃用。
+      description: "`apiKey` 明文仅在本请求体内出现一次；服务端加密后立即弃用。"
       requestBody:
         required: true
         content:
@@ -2247,7 +2247,7 @@ components:
     GithubIntegrationCreate:
       type: object
       required: [name, appId, installationId, privateKey, webhookSecret, repos]
-      description: 凭据明文仅在请求体出现一次，服务端立即 AES-256-GCM 加密（v1: 格式）
+      description: "凭据明文仅在请求体出现一次，服务端立即 AES-256-GCM 加密（v1: 格式）"
       properties:
         name: { type: string, maxLength: 120 }
         appId: { type: string }

@@ -2,6 +2,10 @@
 
 **目标**：把「改 prompt / 换模型 / 换 RAG 之后是否退化」变成可用同一套评测集反复回归、全链路可复现、数据与成本可审计的工程门禁。
 
+> **5 秒体验完整评测闭环**：只需在 `src/` 目录下运行一键脚本 **`quickstart`**，即可自动检查 Docker、拉起 PostgreSQL 16、生成 `.env`、执行迁移与演示种子、并启动全栈服务（控制台 `http://127.0.0.1:3000` · API 文档 `http://127.0.0.1:3000/api-docs`）。
+> - **Windows (PowerShell)**：`cd src && .\quickstart.ps1`
+> - **macOS / Linux**：`cd src && chmod +x quickstart.sh && ./quickstart.sh`
+
 > 仓库拓扑说明：`D:\Evaluation Middle Platform\src` 是唯一的 Git 源码主仓（`origin`: `qingfeng092802/Evaluation-Middle-Platform`）；原 `D:\pingcezhongtai\web` 已归档停止独立开发，全部前后端能力均已收敛至此全栈仓。
 
 ---
@@ -60,6 +64,26 @@
 ---
 
 ## 快速开始与日常门禁
+
+### 方式 A：一键启动（推荐）
+
+只需运行 `quickstart`，5 秒体验完整评测闭环（自动检查 Docker 状态、拉起 PostgreSQL、复制 `.env`、执行迁移与 Seed 数据，并启动 `dev:all`）：
+
+```powershell
+# Windows (PowerShell)
+cd "D:\Evaluation Middle Platform\src"
+.\quickstart.ps1
+```
+
+```bash
+# macOS / Linux
+cd "Evaluation Middle Platform/src"
+chmod +x quickstart.sh && ./quickstart.sh
+```
+
+> 详细使用流程（Key 解锁权限、数据集导入与 AI 合成、并发跑批、Kappa 一致性校准、APO 自动优化）见 [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md)。
+
+### 方式 B：分步手动启动
 
 ```bash
 cd "D:/Evaluation Middle Platform/src"
