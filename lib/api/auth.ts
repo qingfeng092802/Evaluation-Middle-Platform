@@ -191,10 +191,11 @@ export function isWriteMethod(method: string): boolean {
   return WRITE_METHODS.has(method.toUpperCase());
 }
 
-/** 自带独立验签的公开端点：不走 API Key / Session Cookie。 */
+/** 自带独立验签或匿名异常上报的公开端点：不走 API Key / Session Cookie。 */
 export function isAuthBypassApiPath(pathname: string): boolean {
   return (
     pathname === '/api/integrations/github/webhook' ||
-    pathname.startsWith('/api/gates/results/')
+    pathname.startsWith('/api/gates/results/') ||
+    pathname === '/api/telemetry/errors'
   );
 }

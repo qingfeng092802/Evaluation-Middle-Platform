@@ -16,6 +16,7 @@ import { ZodError } from 'zod';
 import type { z } from 'zod';
 import type { ErrorCode } from '@eval-platform/contracts';
 import { resolveAuthenticatedRole, type AuthRole } from './auth.js';
+import { observeHttpRequest } from '../metrics/index.js';
 import { BlockedError, NotFoundError } from '../runner/create-run.js';
 import { isCheckViolation, isRaiseException, isUniqueViolation } from '../../db/repo/_client.js';
 
@@ -178,16 +179,27 @@ export function toErrorResponse(err: unknown): NextResponse<ErrorBody> {
 }
 
 /**
- * 包裹一个 handler，统一捕获异常。
+ * 包裹一个 handler，统一捕获异常并记录 `http_request_duration_seconds` 耗时分布。
  *
- * 刻意不做 `try/catch` 之外的任何事：不要在包装器里塞业务逻辑，
- * 否则「出错时到底返回什么」会变得难以推理。
+ * 刻意不做业务逻辑注入，仅执行计时观测与异常翻译，保持各路由可推理性。
  */
-export async function handle(fn: () => Promise<NextResponse>): Promise<NextResponse> {
+export async function handle(
+  fn: () => Promise<NextResponse>,
+  meta?: { readonly method?: string },
+): Promise<NextResponse> {
+  const startNs = process.hrtime.bigint();
+  let statusCode = 500;
   try {
-    return await fn();
+    const res = await fn();
+    statusCode = res.status;
+    return res;
   } catch (err) {
-    return toErrorResponse(err);
+    const errRes = toErrorResponse(err);
+    statusCode = errRes.status;
+    return errRes;
+  } finally {
+    const elapsedSec = Number(process.hrtime.bigint() - startNs) / 1_000_000_000;
+    observeHttpRequest(meta?.method ?? 'API', statusCode, elapsedSec);
   }
 }
 

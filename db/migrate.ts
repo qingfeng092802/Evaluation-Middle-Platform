@@ -97,6 +97,7 @@ export async function resetDatabase(url: string = databaseUrl()): Promise<void> 
     await client.query(`SET LOCAL session_replication_role = replica`);
     await client.query(`
       TRUNCATE TABLE
+        frontend_error_logs,
         case_human_labels,
         gate_evaluations,
         run_evaluators,

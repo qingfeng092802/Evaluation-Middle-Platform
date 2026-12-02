@@ -45,6 +45,8 @@ export const TABLE_NAMES = [
   'github_integrations',
   'webhook_deliveries',
   'pr_trigger_rules',
+  // M7 工程化收尾（0029）：前端异常监控日志表
+  'frontend_error_logs',
 ] as const;
 export type TableName = (typeof TABLE_NAMES)[number];
 
@@ -139,6 +141,11 @@ export const CROSS_CUTTING_MIGRATIONS = [
     no: 28,
     file: '0028_eval_case_results_trace.sql',
     purpose: 'eval_case_results.trace jsonb column for Agent Trace observability (M7 Phase 2)',
+  },
+  {
+    no: 29,
+    file: '0029_frontend_error_logs.sql',
+    purpose: 'frontend_error_logs table for global ErrorBoundary observability',
   },
 ] as const;
 

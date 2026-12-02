@@ -56,6 +56,8 @@ tags:
     description: PG-10 成本台账（P1）
   - name: stream
     description: SSE 实时推流
+  - name: observability
+    description: Prometheus 指标导出与全局前端异常监控上报
 
 paths:
   # ---------------------------------------------------------------- runs
@@ -1294,6 +1296,42 @@ paths:
                   summary: { $ref: '#/components/schemas/CostLedgerSummary' }
                   items: { type: array, items: { $ref: '#/components/schemas/CostLedgerRow' } }
                   page: { $ref: '#/components/schemas/PageMeta' }
+
+  # ---------------------------------------------------------------- observability
+  /api/metrics:
+    get:
+      tags: [observability]
+      summary: 暴露平台可观测性指标（Prometheus / JSON 双格式）
+      description: |
+        无需双 Key 鉴权；若配置了 `METRICS_BEARER_TOKEN` 需携带 `Authorization: Bearer <token>`。
+        默认返回 Prometheus `text/plain; version=0.0.4`；请求头含 `Accept: application/json` 返回 JSON。
+      responses:
+        '200':
+          description: Prometheus 文本指标或结构化 JSON 快照
+          content:
+            text/plain:
+              schema: { type: string }
+            application/json:
+              schema: { $ref: '#/components/schemas/MetricsJsonResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/telemetry/errors:
+    post:
+      tags: [observability]
+      summary: 前端全局 ErrorBoundary 异常上报（仅写不读）
+      description: 服务端执行凭据脱敏后落库至 `frontend_error_logs`，响应不泄露堆栈明细。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FrontendErrorReportRequest' }
+      responses:
+        '201':
+          description: 异常已脱敏入库
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FrontendErrorReportResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
 
 # ============================================================================
 # components
@@ -2552,3 +2590,30 @@ components:
         unknownCostCases:
           type: integer
           description: 同 Summary.unknownCostCases，归属到本维度分组
+
+    FrontendErrorReportRequest:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 2000 }
+        stack: { type: string, nullable: true, maxLength: 8000 }
+        componentStack: { type: string, nullable: true, maxLength: 4000 }
+        pathname: { type: string, default: '/' }
+        digest: { type: string, nullable: true, maxLength: 128 }
+
+    FrontendErrorReportResponse:
+      type: object
+      required: [accepted, errorId]
+      properties:
+        accepted: { type: boolean, enum: [true] }
+        errorId: { type: string, format: uuid }
+
+    MetricsJsonResponse:
+      type: object
+      required: [timestamp, process, evalRuns, http, dbPool]
+      properties:
+        timestamp: { type: string, format: date-time }
+        process: { type: object }
+        evalRuns: { type: object }
+        http: { type: object }
+        dbPool: { type: object }

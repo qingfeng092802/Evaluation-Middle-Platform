@@ -13,6 +13,7 @@ import * as governanceSchema from './governance.js';
 import * as providersSchema from './providers.js';
 import * as runsSchema from './runs.js';
 import * as targetsSchema from './targets.js';
+import * as telemetrySchema from './telemetry.js';
 
 export * from './datasets.js';
 export * from './evaluators.js';
@@ -20,6 +21,7 @@ export * from './governance.js';
 export * from './providers.js';
 export * from './runs.js';
 export * from './targets.js';
+export * from './telemetry.js';
 
 export const fullSchema = {
   ...datasetsSchema,
@@ -28,6 +30,7 @@ export const fullSchema = {
   ...evaluatorsSchema,
   ...runsSchema,
   ...governanceSchema,
+  ...telemetrySchema,
 };
 
 /** 进程级连接池单例。`globalThis` 兜住 Next.js dev 的模块重载。 */
