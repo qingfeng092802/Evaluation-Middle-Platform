@@ -580,6 +580,28 @@ paths:
                   items: { type: array, items: { $ref: '#/components/schemas/TargetVersion' } }
                   page: { $ref: '#/components/schemas/PageMeta' }
 
+  /api/targets/{targetId}/optimize-prompt:
+    post:
+      tags: [targets]
+      summary: 一键优化 Prompt（M7 阶段三 APO · PG-04 / PG-08）
+      description: 针对退化 Case 调用强模型分析原因，输出优化后的新 Prompt、结构化分析说明及真实 Token 消耗。
+      parameters:
+        - $ref: '#/components/parameters/targetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OptimizePromptRequest' }
+      responses:
+        '200':
+          description: 优化成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OptimizePromptResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { description: Target 不存在 }
+        '502': { description: 上游大模型网关不可用 }
+
   /api/targets/versions/{targetVersionId}:
     get:
       tags: [targets]
@@ -1791,6 +1813,49 @@ components:
       properties:
         jsonl: { type: string }
         count: { type: integer, minimum: 0 }
+        modelId: { type: string }
+        tokensIn: { type: integer, minimum: 0 }
+        tokensOut: { type: integer, minimum: 0 }
+
+    OptimizePromptRequest:
+      type: object
+      required: [regressedCase]
+      properties:
+        originalPrompt: { type: string, maxLength: 50000 }
+        regressedCase:
+          type: object
+          required: [input]
+          properties:
+            caseKey: { type: string }
+            input:
+              oneOf:
+                - type: string
+                - type: object
+                  additionalProperties: true
+            output: { type: [string, 'null'] }
+            reference: { type: [string, 'null'] }
+            baselineOutput: { type: [string, 'null'] }
+            baselineScore: { type: [number, 'null'] }
+            currentScore: { type: [number, 'null'] }
+        modelProviderId: { type: string, format: uuid }
+        modelId: { type: string, maxLength: 120 }
+
+    OptimizePromptResponse:
+      type: object
+      required: [targetId, originalPrompt, optimizedPrompt, analysis, modelId, tokensIn, tokensOut]
+      properties:
+        targetId: { type: string, format: uuid }
+        originalPrompt: { type: string }
+        optimizedPrompt: { type: string }
+        analysis:
+          type: object
+          required: [summary, rootCause, changes]
+          properties:
+            summary: { type: string }
+            rootCause: { type: string }
+            changes:
+              type: array
+              items: { type: string }
         modelId: { type: string }
         tokensIn: { type: integer, minimum: 0 }
         tokensOut: { type: integer, minimum: 0 }

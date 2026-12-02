@@ -78,7 +78,14 @@ import {
   HumanLabelCreate,
   RunCalibrationResponse,
 } from './run.js';
-import { Target, TargetCreate, TargetUpdate, TargetVersion } from './target.js';
+import {
+  OptimizePromptRequest,
+  OptimizePromptResponse,
+  Target,
+  TargetCreate,
+  TargetUpdate,
+  TargetVersion,
+} from './target.js';
 
 // ---------------------------------------------------------------------------
 // 通用列表包装（各实体具体化，避免泛型在 Zod v3/v4 间的签名差异）
@@ -412,6 +419,8 @@ export type BaselineResolutionView = z.infer<typeof BaselineResolution>;
 
 export type SynthesizeRequestBody = z.infer<typeof SynthesizeRequest>;
 export type SynthesizeResponseView = z.infer<typeof SynthesizeResponse>;
+export type OptimizePromptRequestBody = z.infer<typeof OptimizePromptRequest>;
+export type OptimizePromptResponseView = z.infer<typeof OptimizePromptResponse>;
 export type HumanLabelCreateBody = z.infer<typeof HumanLabelCreate>;
 export type CaseHumanLabelView = z.infer<typeof CaseHumanLabel>;
 export type RunCalibrationResponseView = z.infer<typeof RunCalibrationResponse>;
