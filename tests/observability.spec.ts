@@ -254,7 +254,7 @@ describe('安全依赖治理与架构预研文档交付', () => {
     };
     expect(pkg.overrides?.['cross-spawn']).toBe('^7.1.2');
     expect(pkg.dependencies['next']).toMatch(/^\^?16\./);
-    expect(pkg.dependencies['zod']).toMatch(/^\^?3\./);
+    expect(pkg.dependencies['zod']).toMatch(/^\^?4\./);
     expect(pkg.dependencies['drizzle-orm']).toMatch(/^\^?0\.45\./);
     expect(pkg.devDependencies['vitest']).toMatch(/^\^?5\./);
   });

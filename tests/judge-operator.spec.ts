@@ -39,7 +39,7 @@ function ctx(over: Partial<OperatorContext> = {}): OperatorContext {
 
 const cfg = (over: Partial<JudgeEvaluatorConfig> = {}): JudgeEvaluatorConfig => ({
   key: 'judge',
-  modelProviderId: '11111111-1111-1111-1111-111111111111',
+  modelProviderId: '11111111-1111-4111-8111-111111111111',
   modelId: 'judge-model',
   promptTemplate: '题目：{{input}}\n模型输出：{{output}}\n参考答案：{{reference}}',
   scaleMax: 5,

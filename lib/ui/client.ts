@@ -88,7 +88,7 @@ async function readEnvelope(res: Response, fallbackCode: ErrorCode): Promise<Api
  * 「失败分三类」的处理逻辑一旦有一份写漏了（比如 POST 忘了校验形状），
  * 那条路径就会静默渲染 `undefined`，而且没有任何测试会红。
  */
-async function send<T extends z.ZodTypeAny>(
+async function send<T extends z.ZodType>(
   schema: T,
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
@@ -156,7 +156,7 @@ async function send<T extends z.ZodTypeAny>(
  *  - 2xx 但形状不符契约 ⇒ `INTERNAL_ERROR`，并把 Zod 的 issue 打进 message，
  *    方便开发期一眼看出是哪个字段漂移了。
  */
-export async function apiGet<T extends z.ZodTypeAny>(
+export async function apiGet<T extends z.ZodType>(
   schema: T,
   path: string,
   options: ClientOptions = {},
@@ -165,7 +165,7 @@ export async function apiGet<T extends z.ZodTypeAny>(
 }
 
 /** `POST path` + JSON body，同样过契约。 */
-export async function apiPost<T extends z.ZodTypeAny>(
+export async function apiPost<T extends z.ZodType>(
   schema: T,
   path: string,
   body: unknown,
@@ -182,7 +182,7 @@ export async function apiPost<T extends z.ZodTypeAny>(
  * （「保存后将生成 v2，历史运行仍引用 v1」）。它的响应体是 `Target`，
  * 与列表同一个契约——手写 fetch 就等于放弃这次校验。
  */
-export async function apiPatch<T extends z.ZodTypeAny>(
+export async function apiPatch<T extends z.ZodType>(
   schema: T,
   path: string,
   body: unknown,
@@ -192,7 +192,7 @@ export async function apiPatch<T extends z.ZodTypeAny>(
 }
 
 /** `DELETE path` 并过一遍契约（用于锁定清除会话 Cookie）。 */
-export async function apiDelete<T extends z.ZodTypeAny>(
+export async function apiDelete<T extends z.ZodType>(
   schema: T,
   path: string,
   options: ClientOptions = {},
