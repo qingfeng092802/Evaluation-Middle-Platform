@@ -20,7 +20,7 @@ import { Baseline } from '@eval-platform/contracts';
 import { databaseUrl, dropAndRecreateSchema, migrate } from '../db/migrate.js';
 import { closeDb, getPool } from '../db/schema/index.js';
 import { nominateBaseline } from '../lib/api/services/baselines.js';
-import { middleware } from '../middleware.js';
+import { proxy } from '../proxy.js';
 import * as sessionRoute from '../app/api/auth/session/route.js';
 import * as decisionRoute from '../app/api/baselines/[baselineId]/decision/route.js';
 import * as integrationRoute from '../app/api/integrations/github/route.js';
@@ -217,7 +217,7 @@ describe('API 双 Key 鉴权与消灭 X-Role 伪造（Route Handler 真库）', 
     });
     const sig = `sha256=${createHmac('sha256', secret).update(payload).digest('hex')}`;
 
-    const mwRes = await middleware(
+    const mwRes = await proxy(
       new NextRequest(`${BASE}/api/integrations/github/webhook`, {
         method: 'POST',
         headers: {
@@ -304,13 +304,13 @@ describe('API 双 Key 鉴权与消灭 X-Role 伪造（Route Handler 真库）', 
 
 describe('Middleware 拦截与真实 HTTP 门禁校验', () => {
   it('Middleware：GET 放行、写操作无 Key 401、带 Key 放行、白名单放行', async () => {
-    const getRes = await middleware(new NextRequest(`${BASE}/api/runs?limit=1`, { method: 'GET' }));
+    const getRes = await proxy(new NextRequest(`${BASE}/api/runs?limit=1`, { method: 'GET' }));
     expect(getRes.status).toBe(200);
 
-    const unauthPost = await middleware(new NextRequest(`${BASE}/api/runs`, { method: 'POST' }));
+    const unauthPost = await proxy(new NextRequest(`${BASE}/api/runs`, { method: 'POST' }));
     expect(unauthPost.status).toBe(401);
 
-    const authPatch = await middleware(
+    const authPatch = await proxy(
       new NextRequest(`${BASE}/api/datasets/00000000-0000-4000-8000-000000000000`, {
         method: 'PATCH',
         headers: testAuthHeaders('A'),
@@ -318,7 +318,7 @@ describe('Middleware 拦截与真实 HTTP 门禁校验', () => {
     );
     expect(authPatch.status).toBe(200);
 
-    const webhookPost = await middleware(
+    const webhookPost = await proxy(
       new NextRequest(`${BASE}/api/integrations/github/webhook`, { method: 'POST' }),
     );
     expect(webhookPost.status).toBe(200);

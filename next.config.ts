@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 /**
- * Next 15 配置。
+ * Next 16 配置（`--webpack` 模式以保留 `.js → .ts` 映射）。
  *
  * `outputFileTracingRoot`：仓库根是 `src/`，而 `contracts` 是 npm workspace。
  * 不显式指定时 Next 会以「最近的 lockfile 所在目录」为根，在有父级 lockfile 的机器上
@@ -13,6 +13,7 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  allowedDevOrigins: ['127.0.0.1', 'localhost'],
   experimental: {
     // 契约包是 TS 源码直出（`main: ./src/index.ts`），需要 Next 参与编译
     externalDir: true,
@@ -31,12 +32,8 @@ const nextConfig: NextConfig = {
     };
     return config;
   },
-  eslint: {
-    // lint 由 `npm run lint` 单独跑（CI 里是独立门禁），不重复在 `next build` 里跑一遍
-    ignoreDuringBuilds: true,
-  },
   typescript: {
-    // 同上：`npm run typecheck` 是独立门禁
+    // lint 与 typecheck 均作为独立门禁运行
     ignoreBuildErrors: false,
   },
 };

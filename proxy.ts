@@ -10,7 +10,7 @@ export const config = {
 };
 
 /**
- * 全站 API 写操作鉴权中间件（阶段二安全防线）。
+ * 全站 API 写操作鉴权代理（Next.js 16 `proxy.ts`，阶段二安全防线）。
  *
  * 规则：
  *  1. `GET` / `HEAD` / `OPTIONS` 默认放行（`/api/gates/results/*` 由路由内验 `X-Callback-Token`）；
@@ -18,7 +18,7 @@ export const config = {
  *  3. 其余所有 `/api/*` 写操作（`POST`/`PUT`/`PATCH`/`DELETE`）必须通过 `x-api-key` 或有效
  *     `HttpOnly` 会话 Cookie 校验；未配置 Key 或校验失败均 fail-closed 返回标准 401 信封。
  */
-export async function middleware(req: NextRequest): Promise<Response> {
+export async function proxy(req: NextRequest): Promise<Response> {
   if (!isWriteMethod(req.method)) {
     return NextResponse.next();
   }

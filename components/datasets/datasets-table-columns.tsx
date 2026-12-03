@@ -1,6 +1,5 @@
 'use client';
 
-import * as React from 'react';
 import type { Dataset } from '@eval-platform/contracts';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { formatTimestamp } from '@/lib/format';

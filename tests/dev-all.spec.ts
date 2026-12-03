@@ -49,7 +49,7 @@ describe('serviceCommands · 常驻进程', () => {
     expect(cmds.map((c) => c.name)).toEqual(['fixture', 'worker', 'next']);
   });
 
-  it('next 走 `next dev -p <port>`，端口来自入参', () => {
+  it('next 走 `next dev --webpack -p <port>`，端口来自入参', () => {
     const [next] = serviceCommands({ appPort: 3101, fixturePort: 18787 }).filter(
       (c) => c.name === 'next',
     );
@@ -57,7 +57,7 @@ describe('serviceCommands · 常驻进程', () => {
     const argv = next?.argv ?? [];
     expect(argv[0]).toBe(process.execPath);
     expect(flat(argv)).toContain('next');
-    expect(argv.slice(-3)).toEqual(['dev', '-p', '3101']);
+    expect(argv.slice(-4)).toEqual(['dev', '--webpack', '-p', '3101']);
   });
 
   it('worker 拿到与 fixture 一致的回环 base URL', () => {

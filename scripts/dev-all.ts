@@ -108,6 +108,7 @@ export function serviceCommands(
         process.execPath,
         join(cwd, 'node_modules', 'next', 'dist', 'bin', 'next'),
         'dev',
+        '--webpack',
         '-p',
         String(opts.appPort),
       ],
