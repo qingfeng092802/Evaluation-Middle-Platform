@@ -131,7 +131,7 @@ export type GateAction = z.infer<typeof GateAction>;
  */
 export const GateChannel = z.object({
   kind: z.enum(['feishu', 'wecom', 'webhook']),
-  url: z.string().url(),
+  url: z.url(),
 });
 export type GateChannel = z.infer<typeof GateChannel>;
 
