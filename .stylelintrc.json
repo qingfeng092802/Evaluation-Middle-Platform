@@ -10,14 +10,32 @@
     "at-rule-prelude-no-invalid": [
       true,
       {
-        "ignoreAtRules": ["apply", "tailwind", "layer", "screen"]
+        "ignoreAtRules": [
+          "apply",
+          "tailwind",
+          "layer",
+          "screen",
+          "theme",
+          "source",
+          "utility",
+          "variant",
+          "custom-variant",
+          "plugin",
+          "reference"
+        ]
       }
     ],
     "custom-property-empty-line-before": null,
     "declaration-empty-line-before": null,
     "declaration-block-no-redundant-longhand-properties": null,
     "no-descending-specificity": null,
-    "font-family-name-quotes": "always-where-recommended"
+    "font-family-name-quotes": "always-where-recommended",
+    "value-keyword-case": [
+      "lower",
+      {
+        "ignoreProperties": ["--font-sans", "--font-mono"]
+      }
+    ]
   },
   "overrides": [
     {

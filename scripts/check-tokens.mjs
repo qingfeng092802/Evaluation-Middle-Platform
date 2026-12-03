@@ -138,7 +138,6 @@ const EXTENSIONS = new Set(['.ts', '.tsx', '.css']);
 /** Token 的唯一合法归宿；`DESIGN.md` §2.1 明确它是全仓库唯一允许出现 hex/HSL 数值的文件。 */
 const ALLOWED = new Set([
   'app/globals.css',
-  'tailwind.config.ts',
   'components.json',
 ]);
 
