@@ -16,11 +16,11 @@ export const frontendErrorLogs = pgTable(
     userAgent: text('user_agent'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    ckMessageNotBlank: check(
+  (t) => [
+    check(
       'ck_frontend_error_logs_message_not_blank',
       sql`length(btrim(${t.message})) > 0`,
     ),
-    ixCreatedAt: index('ix_frontend_error_logs_created_at').on(t.createdAt.desc()),
-  }),
+    index('ix_frontend_error_logs_created_at').on(t.createdAt.desc()),
+  ],
 );

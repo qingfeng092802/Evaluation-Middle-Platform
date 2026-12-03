@@ -36,16 +36,16 @@ export const modelProviders = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxName: uniqueIndex('ux_model_providers_name').on(t.name),
-    ckKind: check(
+  (t) => [
+    uniqueIndex('ux_model_providers_name').on(t.name),
+    check(
       'ck_model_providers_kind',
       sql`${t.kind} IN ('openai_compatible', 'anthropic', 'litellm')`,
     ),
-    ckConc: check('ck_model_providers_conc', sql`${t.maxConcurrency} > 0`),
-    ckRpm: check('ck_model_providers_rpm', sql`${t.rpmLimit} IS NULL OR ${t.rpmLimit} > 0`),
-    ckTpm: check('ck_model_providers_tpm', sql`${t.tpmLimit} IS NULL OR ${t.tpmLimit} > 0`),
-  }),
+    check('ck_model_providers_conc', sql`${t.maxConcurrency} > 0`),
+    check('ck_model_providers_rpm', sql`${t.rpmLimit} IS NULL OR ${t.rpmLimit} > 0`),
+    check('ck_model_providers_tpm', sql`${t.tpmLimit} IS NULL OR ${t.tpmLimit} > 0`),
+  ],
 );
 
 export const modelPrices = pgTable(
@@ -64,18 +64,18 @@ export const modelPrices = pgTable(
     effectiveFrom: timestamp('effective_from', { withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxProviderModelFrom: uniqueIndex('ux_model_prices_provider_model_from').on(
+  (t) => [
+    uniqueIndex('ux_model_prices_provider_model_from').on(
       t.modelProviderId,
       t.modelId,
       t.effectiveFrom,
     ),
-    ckInput: check('ck_model_prices_input', sql`${t.inputPricePer1k} >= 0`),
-    ckOutput: check('ck_model_prices_output', sql`${t.outputPricePer1k} >= 0`),
-    ixLookup: index('ix_model_prices_lookup').on(
+    check('ck_model_prices_input', sql`${t.inputPricePer1k} >= 0`),
+    check('ck_model_prices_output', sql`${t.outputPricePer1k} >= 0`),
+    index('ix_model_prices_lookup').on(
       t.modelProviderId,
       t.modelId,
       t.effectiveFrom.desc(),
     ),
-  }),
+  ],
 );

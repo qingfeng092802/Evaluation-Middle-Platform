@@ -31,11 +31,11 @@ export const targets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxWorkspaceName: uniqueIndex('ux_targets_workspace_name').on(t.workspaceId, t.name),
-    ckKind: check('ck_targets_kind', sql`${t.kind} IN ('t1_prompt', 't2_http')`),
-    ckCurVer: check('ck_targets_cur_ver', sql`${t.currentVersionNo} >= 0`),
-  }),
+  (t) => [
+    uniqueIndex('ux_targets_workspace_name').on(t.workspaceId, t.name),
+    check('ck_targets_kind', sql`${t.kind} IN ('t1_prompt', 't2_http')`),
+    check('ck_targets_cur_ver', sql`${t.currentVersionNo} >= 0`),
+  ],
 );
 
 export const targetVersions = pgTable(
@@ -66,22 +66,22 @@ export const targetVersions = pgTable(
     createdBy: text('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxNo: uniqueIndex('ux_target_versions_no').on(t.targetId, t.versionNo),
-    ckNoPos: check('ck_target_versions_no_pos', sql`${t.versionNo} >= 1`),
-    ckKind: check('ck_target_versions_kind', sql`${t.kind} IN ('t1_prompt', 't2_http')`),
-    ckT1: check(
+  (t) => [
+    uniqueIndex('ux_target_versions_no').on(t.targetId, t.versionNo),
+    check('ck_target_versions_no_pos', sql`${t.versionNo} >= 1`),
+    check('ck_target_versions_kind', sql`${t.kind} IN ('t1_prompt', 't2_http')`),
+    check(
       'ck_target_versions_t1',
       sql`${t.kind} <> 't1_prompt' OR (${t.modelProviderId} IS NOT NULL AND ${t.modelId} IS NOT NULL AND ${t.promptTemplate} IS NOT NULL AND ${t.temperature} IS NOT NULL AND ${t.maxTokens} IS NOT NULL)`,
     ),
-    ckT2: check(
+    check(
       'ck_target_versions_t2',
       sql`${t.kind} <> 't2_http' OR (${t.endpointUrl} IS NOT NULL AND ${t.requestMapping} IS NOT NULL AND ${t.responseMapping} IS NOT NULL)`,
     ),
-    ckTemp: check(
+    check(
       'ck_target_versions_temp',
       sql`${t.temperature} IS NULL OR (${t.temperature} >= 0 AND ${t.temperature} <= 2)`,
     ),
-    ckMaxTok: check('ck_target_versions_maxtok', sql`${t.maxTokens} IS NULL OR ${t.maxTokens} > 0`),
-  }),
+    check('ck_target_versions_maxtok', sql`${t.maxTokens} IS NULL OR ${t.maxTokens} > 0`),
+  ],
 );

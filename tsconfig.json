@@ -25,7 +25,6 @@
     "verbatimModuleSyntax": false,
 
     "plugins": [{ "name": "next" }],
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./*"],
       "@eval-platform/contracts": ["./contracts/src/index.ts"]
