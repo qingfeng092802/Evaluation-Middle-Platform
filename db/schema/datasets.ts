@@ -35,11 +35,11 @@ export const datasets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxWorkspaceName: uniqueIndex('ux_datasets_workspace_name').on(t.workspaceId, t.name),
-    ckNameNotBlank: check('ck_datasets_name_not_blank', sql`length(btrim(${t.name})) > 0`),
-    ixCreatedAt: index('ix_datasets_created_at').on(t.createdAt.desc()),
-  }),
+  (t) => [
+    uniqueIndex('ux_datasets_workspace_name').on(t.workspaceId, t.name),
+    check('ck_datasets_name_not_blank', sql`length(btrim(${t.name})) > 0`),
+    index('ix_datasets_created_at').on(t.createdAt.desc()),
+  ],
 );
 
 export const datasetVersions = pgTable(
@@ -58,21 +58,21 @@ export const datasetVersions = pgTable(
     createdBy: text('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxNo: uniqueIndex('ux_dataset_versions_no').on(t.datasetId, t.versionNo),
-    ckNoPos: check('ck_dataset_versions_no_pos', sql`${t.versionNo} >= 1`),
-    ckCount: check('ck_dataset_versions_count', sql`${t.caseCount} >= 0`),
-    ckSource: check(
+  (t) => [
+    uniqueIndex('ux_dataset_versions_no').on(t.datasetId, t.versionNo),
+    check('ck_dataset_versions_no_pos', sql`${t.versionNo} >= 1`),
+    check('ck_dataset_versions_count', sql`${t.caseCount} >= 0`),
+    check(
       'ck_dataset_versions_source',
       sql`${t.source} IN ('import', 'mine', 'backflow')`,
     ),
-    ckSchema: check('ck_dataset_versions_schema', sql`${t.schemaVersion} = '1'`),
-    ixDatasetCreated: index('ix_dataset_versions_dataset_created').on(
+    check('ck_dataset_versions_schema', sql`${t.schemaVersion} = '1'`),
+    index('ix_dataset_versions_dataset_created').on(
       t.datasetId,
       t.createdAt.desc(),
     ),
-    ixDatasetHash: index('ix_dataset_versions_dataset_hash').on(t.datasetId, t.contentHash),
-  }),
+    index('ix_dataset_versions_dataset_hash').on(t.datasetId, t.contentHash),
+  ],
 );
 
 export const datasetCases = pgTable(
@@ -91,22 +91,22 @@ export const datasetCases = pgTable(
     metadata: jsonb('metadata').notNull().default(sql`'{}'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxVersionKey: uniqueIndex('ux_dataset_cases_version_key').on(t.datasetVersionId, t.caseKey),
-    uxVersionSeq: uniqueIndex('ux_dataset_cases_version_seq').on(t.datasetVersionId, t.seq),
-    ckKeyNotBlank: check('ck_dataset_cases_key_not_blank', sql`length(btrim(${t.caseKey})) > 0`),
-    ckSeqPos: check('ck_dataset_cases_seq_pos', sql`${t.seq} >= 0`),
-    ckInputObj: check('ck_dataset_cases_input_obj', sql`jsonb_typeof(${t.input}) = 'object'`),
-    ckMetaObj: check('ck_dataset_cases_meta_obj', sql`jsonb_typeof(${t.metadata}) = 'object'`),
-    ixVersionSeq: index('ix_dataset_cases_version_seq').on(t.datasetVersionId, t.seq),
+  (t) => [
+    uniqueIndex('ux_dataset_cases_version_key').on(t.datasetVersionId, t.caseKey),
+    uniqueIndex('ux_dataset_cases_version_seq').on(t.datasetVersionId, t.seq),
+    check('ck_dataset_cases_key_not_blank', sql`length(btrim(${t.caseKey})) > 0`),
+    check('ck_dataset_cases_seq_pos', sql`${t.seq} >= 0`),
+    check('ck_dataset_cases_input_obj', sql`jsonb_typeof(${t.input}) = 'object'`),
+    check('ck_dataset_cases_meta_obj', sql`jsonb_typeof(${t.metadata}) = 'object'`),
+    index('ix_dataset_cases_version_seq').on(t.datasetVersionId, t.seq),
     /** 业务标签筛选（如「只看难度=hard」）。 */
-    ixMetadataKey: index('ix_dataset_cases_metadata_key').on(
+    index('ix_dataset_cases_metadata_key').on(
       t.datasetVersionId,
       sql`(metadata -> 'difficulty')`,
     ),
     /** 检索算子可行性判定（PG-02 步骤 3 阻塞校验的依据）。 */
-    ixHasRetrieval: index('ix_dataset_cases_has_retrieval')
+    index('ix_dataset_cases_has_retrieval')
       .on(t.datasetVersionId)
       .where(sql`retrieval IS NOT NULL`),
-  }),
+  ],
 );

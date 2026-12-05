@@ -45,7 +45,7 @@ export const PullRequestEvent = z.object({
     base: z.object({ ref: z.string() }),
     /** Q6：label 优先于 pathGlobs / targetBranch 的匹配策略需要它。 */
     labels: z.array(z.object({ name: z.string() })).default([]),
-    html_url: z.string().url(),
+    html_url: z.url(),
   }),
 });
 export type PullRequestEvent = z.infer<typeof PullRequestEvent>;
@@ -173,7 +173,7 @@ export type PrTriggerRule = z.infer<typeof PrTriggerRule>;
  */
 export const CommitStatusInput = z.object({
   state: z.enum(['error', 'failure', 'pending', 'success']),
-  target_url: z.string().url(),
+  target_url: z.url(),
   description: z.string().max(140),
   context: z.string().min(1),
 });

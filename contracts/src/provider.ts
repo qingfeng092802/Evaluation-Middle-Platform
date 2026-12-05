@@ -48,7 +48,7 @@ export const ModelProviderCreate = z.object({
     .refine((v) => v.trim().length > 0, { message: '厂商名称不可为空白' }),
   kind: ModelProviderKind,
   /** 自建/代理网关地址；官方直连可留空。 */
-  baseUrl: z.string().url().optional(),
+  baseUrl: z.url().optional(),
   apiKey: z.string().min(1),
   /** 该厂商的并发上限，worker 侧据此分桶限流。数据库 CHECK > 0。 */
   maxConcurrency: z.number().int().positive().max(64).default(4),
@@ -67,7 +67,7 @@ export const ModelProviderUpdate = z.object({
     .max(120)
     .refine((v) => v.trim().length > 0, { message: '厂商名称不可为空白' })
     .optional(),
-  baseUrl: z.string().url().nullable().optional(),
+  baseUrl: z.url().nullable().optional(),
   apiKey: z.string().min(1).optional(),
   maxConcurrency: z.number().int().positive().max(64).optional(),
   isActive: z.boolean().optional(),
@@ -169,7 +169,7 @@ export const ModelProviderProbeRequest = z.object({
   /** 临时覆盖 Key（明文）。省略 ⇒ 用库里已存的密文。 */
   apiKeyOverride: z.string().min(1).optional(),
   /** 临时覆盖 baseUrl。省略 ⇒ 用库里已存的。 */
-  baseUrlOverride: z.string().url().optional(),
+  baseUrlOverride: z.url().optional(),
   /** 指定模型名做一次最小 chat 调用；省略 ⇒ 只测 `/models` 可达性。 */
   modelId: z.string().min(1).optional(),
 });

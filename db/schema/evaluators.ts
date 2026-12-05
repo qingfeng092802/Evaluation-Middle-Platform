@@ -35,13 +35,13 @@ export const evaluators = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxKey: uniqueIndex('ux_evaluators_key').on(t.key),
-    ckKind: check('ck_evaluators_kind', sql`${t.kind} IN ('rule', 'judge')`),
-    ckVersionPos: check('ck_evaluators_version_pos', sql`${t.version} >= 1`),
-    ckJudgePrompt: check(
+  (t) => [
+    uniqueIndex('ux_evaluators_key').on(t.key),
+    check('ck_evaluators_kind', sql`${t.kind} IN ('rule', 'judge')`),
+    check('ck_evaluators_version_pos', sql`${t.version} >= 1`),
+    check(
       'ck_evaluators_judge_prompt',
       sql`${t.kind} <> 'judge' OR ${t.promptTemplate} IS NOT NULL`,
     ),
-  }),
+  ],
 );

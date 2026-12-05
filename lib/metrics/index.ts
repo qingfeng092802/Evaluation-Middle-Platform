@@ -1,10 +1,10 @@
 /**
- * Prometheus 可观测性指标注册与采样中心（`prom-client` 单例）。
+ * Prometheus 可观测性指标注册与采样中心（`@prometheus-io/client` 单例）。
  *
  * 使用 `globalThis` 保存唯一 Registry，避免 Next.js dev HMR 热重载重复注册指标报错；
  * 数据库 `eval_runs_total{status}` 与 `db_pool_*` 每次拉取指标时实时查询 PostgreSQL 与连接池。
  */
-import { collectDefaultMetrics, Gauge, Histogram, Registry } from 'prom-client';
+import { collectDefaultMetrics, Gauge, Histogram, Registry } from '@prometheus-io/client';
 import { getPool } from '../../db/schema/index.js';
 
 const RUN_STATUSES = [
@@ -54,6 +54,7 @@ function createMetricsBundle(): MetricsBundle {
     help: 'Current number of PENDING or RUNNING evaluation runs',
     registers: [register],
   });
+  evalActiveRuns.set(0);
 
   const httpRequestDurationSeconds = new Histogram({
     name: 'http_request_duration_seconds',
@@ -70,26 +71,31 @@ function createMetricsBundle(): MetricsBundle {
     help: 'Total connections currently held by the pg Pool',
     registers: [register],
   });
+  dbPoolTotalConnections.set(0);
   const dbPoolIdleConnections = new Gauge({
     name: 'db_pool_idle_connections',
     help: 'Idle connections currently in the pg Pool',
     registers: [register],
   });
+  dbPoolIdleConnections.set(0);
   const dbPoolActiveConnections = new Gauge({
     name: 'db_pool_active_connections',
     help: 'Active connections currently in use by the pg Pool',
     registers: [register],
   });
+  dbPoolActiveConnections.set(0);
   const dbPoolWaitingClients = new Gauge({
     name: 'db_pool_waiting_clients',
     help: 'Clients waiting for a pg Pool connection',
     registers: [register],
   });
+  dbPoolWaitingClients.set(0);
   const dbPoolUtilizationRatio = new Gauge({
     name: 'db_pool_utilization_ratio',
     help: 'Active connection ratio relative to pg Pool max size',
     registers: [register],
   });
+  dbPoolUtilizationRatio.set(0);
 
   return {
     register,

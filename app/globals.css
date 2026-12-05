@@ -1,12 +1,126 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@source "../app/**/*.{ts,tsx}";
+@source "../components/**/*.{ts,tsx}";
+@source "../lib/**/*.{ts,tsx}";
 
 /*
  * ⚠️ 本文件是**全仓库唯一**允许出现 hex / HSL 数值的地方（`DESIGN.md` §2.1）。
  * 其它任何 .tsx / .css 都必须引用这里定义的语义 Token。
  * `npm run check:tokens` 与 ESLint `AS-2` 共同守着这条线。
  */
+
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-body: hsl(var(--body-foreground));
+  --color-subtle: hsl(var(--foreground-subtle));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--muted));
+  --color-secondary-foreground: hsl(var(--foreground));
+  --color-destructive: hsl(var(--eval-fail-fg));
+  --color-destructive-foreground: hsl(var(--card));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--muted));
+  --color-accent-foreground: hsl(var(--foreground));
+  --color-popover: hsl(var(--card));
+  --color-popover-foreground: hsl(var(--card-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-glass: hsl(var(--glass));
+  --color-glass-border: hsl(var(--glass-border));
+  --color-backdrop: hsl(var(--backdrop));
+
+  --color-eval-pass: hsl(var(--eval-pass-fg));
+  --color-eval-pass-bg: hsl(var(--eval-pass-bg));
+  --color-eval-pass-border: hsl(var(--eval-pass-border));
+  --color-eval-pass-mark: hsl(var(--eval-pass-mark));
+  --color-eval-fail: hsl(var(--eval-fail-fg));
+  --color-eval-fail-bg: hsl(var(--eval-fail-bg));
+  --color-eval-fail-border: hsl(var(--eval-fail-border));
+  --color-eval-fail-mark: hsl(var(--eval-fail-mark));
+  --color-eval-warn: hsl(var(--eval-warn-fg));
+  --color-eval-warn-bg: hsl(var(--eval-warn-bg));
+  --color-eval-warn-border: hsl(var(--eval-warn-border));
+  --color-eval-warn-mark: hsl(var(--eval-warn-mark));
+  --color-eval-running: hsl(var(--eval-running-fg));
+  --color-eval-running-bg: hsl(var(--eval-running-bg));
+  --color-eval-running-border: hsl(var(--eval-running-border));
+  --color-eval-running-mark: hsl(var(--eval-running-mark));
+
+  --color-diff-del-bg: hsl(var(--diff-del-bg));
+  --color-diff-del-fg: hsl(var(--diff-del-fg));
+  --color-diff-add-bg: hsl(var(--diff-add-bg));
+  --color-diff-add-fg: hsl(var(--diff-add-fg));
+
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --color-chart-baseline: hsl(var(--chart-baseline));
+  --color-chart-grid: hsl(var(--chart-grid));
+  --color-chart-axis: hsl(var(--chart-axis));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: 4px;
+
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 18px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 22px;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, Inter, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", SFMono-Regular, Consolas, monospace;
+
+  --spacing-sidebar: 220px;
+  --spacing-sidebar-collapsed: 56px;
+  --spacing-topbar: 48px;
+  --spacing-row-h: 36px;
+  --spacing-thead-h: 32px;
+  --spacing-tap: 24px;
+
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --animate-eval-pulse: eval-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-eval-scan: eval-scan 2.2s ease-out infinite;
+}
+
+@keyframes eval-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes eval-scan {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(300%);
+  }
+}
 
 @layer base {
   :root {
@@ -144,6 +258,20 @@
   }
 }
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+@utility shadow-overlay {
+  box-shadow: var(--shadow-overlay);
+}
+
+@utility shadow-accent {
+  box-shadow: var(--shadow-accent);
+}
+
 @layer utilities {
   /* 数字对齐铁律（DESIGN §3.2）：全局强制，含指标卡。 */
   .num {
@@ -270,6 +398,10 @@
   background-color: hsl(var(--eval-pass-bg));
   border: 1px solid hsl(var(--eval-pass-border));
   color: hsl(var(--eval-pass-fg));
+}
+
+.eval-swagger .swagger-ui .info .title small pre {
+  color: inherit;
 }
 
 .eval-swagger .swagger-ui .info .title,

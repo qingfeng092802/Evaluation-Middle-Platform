@@ -38,21 +38,21 @@ export const baselines = pgTable(
     decidedBy: text('decided_by'),
     decidedAt: timestamp('decided_at', { withTimezone: true }),
   },
-  (t) => ({
-    ckStatus: check(
+  (t) => [
+    check(
       'ck_baselines_status',
       sql`${t.status} IN ('NOMINATED','CONFIRMED','REJECTED')`,
     ),
-    ckDecision: check(
+    check(
       'ck_baselines_decision',
       sql`${t.status} = 'NOMINATED' OR (${t.decidedBy} IS NOT NULL AND ${t.decidedAt} IS NOT NULL)`,
     ),
-    ixDatasetStatus: index('ix_baselines_dataset_status').on(t.datasetId, t.status),
+    index('ix_baselines_dataset_status').on(t.datasetId, t.status),
     /** ★ 每个评测集至多一个 CONFIRMED 基线（`BL-1` 的数据库级硬保证）。 */
-    uxOneConfirmed: uniqueIndex('ux_baselines_one_confirmed')
+    uniqueIndex('ux_baselines_one_confirmed')
       .on(t.datasetId)
       .where(sql`status = 'CONFIRMED'`),
-  }),
+  ],
 );
 
 export const regressionGates = pgTable(
@@ -74,10 +74,10 @@ export const regressionGates = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    ckAction: check('ck_regression_gates_action', sql`${t.action} IN ('BLOCK','WARN')`),
-    ckCond: check('ck_regression_gates_cond', sql`jsonb_typeof(${t.condition}) = 'object'`),
-  }),
+  (t) => [
+    check('ck_regression_gates_action', sql`${t.action} IN ('BLOCK','WARN')`),
+    check('ck_regression_gates_cond', sql`jsonb_typeof(${t.condition}) = 'object'`),
+  ],
 );
 
 export const gateEvaluations = pgTable(
@@ -94,10 +94,10 @@ export const gateEvaluations = pgTable(
     detail: jsonb('detail').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    ixGateCreated: index('ix_gate_evaluations_gate_created').on(t.gateId, t.createdAt.desc()),
-    ixRun: index('ix_gate_evaluations_run').on(t.evalRunId),
-  }),
+  (t) => [
+    index('ix_gate_evaluations_gate_created').on(t.gateId, t.createdAt.desc()),
+    index('ix_gate_evaluations_run').on(t.evalRunId),
+  ],
 );
 
 /**
@@ -122,30 +122,30 @@ export const caseHumanLabels = pgTable(
     labeledBy: text('labeled_by').notNull(),
     labeledAt: timestamp('labeled_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    ckLabelNotBlank: check(
+  (t) => [
+    check(
       'ck_case_human_labels_label_not_blank',
       sql`length(btrim(${t.label})) > 0`,
     ),
-    ckCaseKeyNotBlank: check(
+    check(
       'ck_case_human_labels_case_key_not_blank',
       sql`${t.caseKey} IS NULL OR length(btrim(${t.caseKey})) > 0`,
     ),
-    ckVerdict: check(
+    check(
       'ck_case_human_labels_verdict',
       sql`${t.verdict} IS NULL OR ${t.verdict} IN ('good', 'bad')`,
     ),
-    ckSeverity: check(
+    check(
       'ck_case_human_labels_severity',
       sql`${t.severity} IS NULL OR ${t.severity} IN ('low', 'medium', 'high')`,
     ),
-    ixResult: index('ix_case_human_labels_result').on(t.evalCaseResultId, t.labeledAt.desc()),
-    ixLabel: index('ix_case_human_labels_label').on(t.label, t.labeledAt.desc()),
-    ixRunResult: index('ix_case_human_labels_run_result').on(
+    index('ix_case_human_labels_result').on(t.evalCaseResultId, t.labeledAt.desc()),
+    index('ix_case_human_labels_label').on(t.label, t.labeledAt.desc()),
+    index('ix_case_human_labels_run_result').on(
       t.evalRunId,
       t.evalCaseResultId,
       t.labeledAt.desc(),
       t.id.desc(),
     ),
-  }),
+  ],
 );

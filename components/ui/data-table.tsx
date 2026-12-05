@@ -2,11 +2,17 @@
 
 import * as React from 'react';
 import {
+  createSortedRowModel,
   flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
+  tableFeatures,
+  useTable,
   type ColumnDef,
+  type RowData,
   type SortingState,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
@@ -55,8 +61,20 @@ interface DataTableProps<T> {
   readonly className?: string;
 }
 
+const DATA_TABLE_FEATURES = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: {
+    alphanumeric: sortFn_alphanumeric,
+    datetime: sortFn_datetime,
+    text: sortFn_text,
+    basic: sortFn_basic,
+  },
+  columnMeta: {} as { numeric?: boolean },
+});
+
 /**
- * 数据表（TanStack Table `^8`，渲染真实 `<table>`）。
+ * 数据表（TanStack Table `^9`，渲染真实 `<table>`）。
  *
  * 三态齐备（`AS-3`）：
  *  - `loading` ⇒ `TableSkeleton`（形状与真实行一致）；
@@ -76,29 +94,31 @@ export function DataTable<T>({
 }: DataTableProps<T>): React.ReactElement {
   const [sorting, setSorting] = React.useState<SortingState>([]);
 
-  // TanStack 需要 ColumnDef 的 accessorFn 才能排序；这里用「按 id 取值」的方式接入，
-  // 保持我们的单元格渲染函数（`cell`）与 TanStack 的渲染职责分离。
-  const columnDefs = React.useMemo<ColumnDef<T>[]>(
+  // TanStack v9 要求行数据满足 RowData 约束；内部用 `T & RowData` 兼容外部 `interface` 行类型。
+  type TableRowData = T & RowData;
+
+  const columnDefs = React.useMemo<ColumnDef<typeof DATA_TABLE_FEATURES, TableRowData>[]>(
     () =>
       columns.map((c) => ({
         id: c.id,
         header: c.header,
-        // 有 sortValue 才排序；`null` 排在最后（与接口的 NULLS LAST 口径一致）
-        accessorFn: c.sortValue === undefined ? () => undefined : (row: T) => c.sortValue?.(row) ?? null,
+        // 有 sortValue 才排序；`null`/`undefined` 排在最后（与接口的 NULLS LAST 口径一致）
+        accessorFn:
+          c.sortValue === undefined ? () => undefined : (row: TableRowData) => c.sortValue?.(row) ?? undefined,
         enableSorting: c.sortValue !== undefined,
+        sortUndefined: 'last',
         meta: { numeric: c.numeric === true },
         cell: ({ row }) => c.cell(row.original),
       })),
     [columns],
   );
 
-  const table = useReactTable({
-    data: rows as T[],
+  const table = useTable({
+    features: DATA_TABLE_FEATURES,
+    data: rows as readonly TableRowData[],
     columns: columnDefs,
     state: { sorting },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getRowId: (row) => getRowId(row),
   });
 
@@ -192,7 +212,7 @@ export function DataTable<T>({
                   : undefined
               }
             >
-              {row.getVisibleCells().map((cell, i) => {
+              {row.getAllCells().map((cell, i) => {
                 const numeric = columns[i]?.numeric === true;
                 return (
                   <TableCell

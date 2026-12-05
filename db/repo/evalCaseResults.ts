@@ -129,7 +129,7 @@ export interface CaseResultInsert {
 export async function insertResult(p: CaseResultInsert): Promise<void> {
   // C-3：写前用契约校验「拼装形状」，两条 refine 都会生效
   EvalCaseResultSchema.parse({
-    id: '00000000-0000-0000-0000-000000000000',
+    id: '00000000-0000-4000-8000-000000000000',
     evalRunId: p.evalRunId,
     datasetCaseId: p.datasetCaseId,
     caseKey: p.caseKey,

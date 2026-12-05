@@ -1,4 +1,4 @@
-<!-- README_SYNC: source=main@6b80354; updated=2026-12-02 -->
+<!-- README_SYNC: source=main@v1.1.0; updated=2026-12-05 -->
 
 <p align="center">
   简体中文 · <a href="./README_EN.md">English</a>
@@ -11,9 +11,11 @@
 ### 面向工程团队的 LLM / Agent 回归评测与 CI 质量门禁工作台
 
 [![GitHub Stars](https://img.shields.io/github/stars/qingfeng092802/Evaluation-Middle-Platform?style=for-the-badge&logo=github&label=Stars&color=0ea5e9)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/stargazers)
-[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-2563eb?style=for-the-badge&logo=git&logoColor=white)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/releases/tag/v1.0.0)
-[![Runtime](https://img.shields.io/badge/Node_%3E%3D20_|_Next.js_15_|_PG_16-1f2937?style=for-the-badge)](./package.json)
+[![Release v1.1.0](https://img.shields.io/badge/release-v1.1.0-2563eb?style=for-the-badge&logo=git&logoColor=white)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/releases/tag/v1.1.0)
+[![Runtime](https://img.shields.io/badge/Node_%3E%3D24_|_Next.js_16_|_Tailwind_4_|_Zod_4_|_PG_18-1f2937?style=for-the-badge)](./package.json)
+[![Stack](https://img.shields.io/badge/React_19_|_Drizzle_0.45_|_Vitest_5_|_Table_9_|_ECharts_6-0f172a?style=for-the-badge)](./package.json)
 [![Tests 982 passed](https://img.shields.io/badge/tests-982%20passed%20(89%20files)-16a34a?style=for-the-badge)](./tests)
+[![Security 0 Critical/High](https://img.shields.io/badge/audit-0_Critical_%2F_0_High-059669?style=for-the-badge)](./docs/SECURITY.md)
 [![Last Commit](https://img.shields.io/github/last-commit/qingfeng092802/Evaluation-Middle-Platform/main?style=for-the-badge&color=334155)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/commits/main)
 [![GitHub Issues](https://img.shields.io/github/issues/qingfeng092802/Evaluation-Middle-Platform?style=for-the-badge&color=475569)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/issues)
 
@@ -31,7 +33,7 @@
 
 本仓库把“发现退化 -> 定位链路 -> 人工校准 -> 优化回归 -> CI 门禁卡点”收敛成一套可本地一键拉起的单仓工程底座：
 
-| 痛点维度 | 手工经验 / 零散脚本评估 | 评测中台（Evaluation Middle Platform `v1.0.0`） |
+| 痛点维度 | 手工经验 / 零散脚本评估 | 评测中台（Evaluation Middle Platform `v1.1.0`） |
 |---|---|---|
 | **样本与版本** | 本地 CSV/JSONL 随手修改，历史对比口径漂移 | **不可变快照 + 触发器锁死**：规范化 `content_hash` 去重，9 张核心表数据库层禁止 `UPDATE`/`DELETE` |
 | **过程与路径观测** | 只看最终文本输出，Agent 调错工具也给高分 | **Agent Trace + `tool_sequence_match`**：记录多步 Thought/Tool Call，SVG 时间轴定位偏航节点 |
@@ -44,7 +46,7 @@
 
 ## 5 步快速启动（Quickstart）
 
-本地只需安装 **Docker Desktop / Engine** 与 **Node.js >= 20**，执行 `quickstart` 脚本即可自动完成环境检测、`.env` 生成、PostgreSQL 16 拉起、29 个 SQL 迁移、幂等演示种子与全栈服务启动。
+本地只需安装 **Docker Desktop / Engine** 与 **Node.js >= 24**，执行 `quickstart` 脚本即可自动完成环境检测、`.env` 生成、PostgreSQL 18 拉起、29 个 SQL 迁移、幂等演示种子与全栈服务启动。
 
 ```bash
 # 1. Clone repository & enter source root
@@ -129,25 +131,25 @@ curl -s -H "Accept: application/json" http://127.0.0.1:3000/api/metrics
 
 ```text
 D:\Evaluation Middle Platform\src  (Git Root · package: eval-platform)
-├── app/            # Next.js 15 App Router (11 页面 + 46 个 API route.ts + 全局 ErrorBoundary)
-├── components/     # Radix UI + Tailwind Dark Console 控件、SVG TraceTimeline、Swagger 查看器
-├── contracts/      # @eval-platform/contracts 独立包（Zod 唯一字段事实源 + openapi.yaml）
-├── db/             # 29 个顺序 SQL 迁移（0001..0029）· 22 张表 · 22 个不可变触发器 · Drizzle 查询层
-├── lib/            # AES-256-GCM 密文加解密、7 个内置算子 + Judge、Kappa 引擎、Prometheus 指标
+├── app/            # Next.js 16 App Router + proxy.ts 鉴权拦截（11 页面 + 46 API route.ts + ErrorBoundary）
+├── components/     # Radix UI + Tailwind CSS v4 (CSS-first) Dark Console、TanStack Table 9、ECharts 6、SVG TraceTimeline
+├── contracts/      # @eval-platform/contracts 独立包（Zod 4 唯一字段事实源 + openapi.yaml）
+├── db/             # PostgreSQL 18 · 29 个顺序 SQL 迁移（0001..0029）· 22 张表 · 22 触发器 · Drizzle 0.45 查询层
+├── lib/            # AES-256-GCM 密文加解密、7 个内置算子 + Judge、Kappa 引擎、@prometheus-io/client 指标
 ├── worker/         # 独立常驻任务进程（claim_next_run SKIP LOCKED + p-limit 并发 + 协作边界取消）
 ├── scripts/        # dev-all.ts、e2e-real-t1.ts、check-tokens.mjs、pw-local.ts
 └── docs/           # 操作手册、安全治理报告、多租户架构预研与事实规格文档
 ```
 
-### 实测工程基线（`v1.0.0` · `main@6b80354`）
-- **自动化测试**：Vitest 89 个测试文件、**`982 passed` / `0 failed` / `0 skipped`**（含真实 PostgreSQL `eval_platform_test` 隔离测试与注入 `PW_CORE_PATH` 的 Edge 真实浏览器渲染/键盘/交互测试）。
-- **并发与容灾实测**（M6 200 题基准）：并发 `concurrency=32` 全量 200 题耗时 **`4.13 秒`**（`48.45 cases/s`，SSE 全帧 1:1 无漏发），半程触发 `POST /api/runs/{id}/cancel` 在 **`227 ms`** 内切入终态 `CANCELLED`。
-- **生产级可观测性**：内置 `GET /api/metrics`（`process_cpu_user_seconds_total`、`nodejs_heap_size_used_bytes`、`eval_runs_total{status}`、`http_request_duration_seconds` P95、`db_pool_*`），支持可选 `METRICS_BEARER_TOKEN`；全局前端异常经凭据脱敏后写入 `frontend_error_logs` 而不回传给终端用户。
+### 实测工程基线（`v1.1.0` · `Next 16.5.0 + Tailwind 4.3.5 + Zod 4.6.7 + PG 18`）
+- **自动化测试与浏览器走查**：Vitest 5（`89 files / 982 passed / 0 failed / 0 skipped`，含真实 PostgreSQL 18 `eval_platform_test` 与 Edge 浏览器渲染测试）；5 大核心页面亮/暗 10 截图浏览器走查实测 `console.error = []`、`pageerror = []`。
+- **并发与容灾复测**（200 题基准）：并发 `concurrency=32` 全量 200 题耗时 **`4.22 秒`**（`47.40 cases/s`，SSE 200 帧 1:1 零丢帧），半程触发 `POST /api/runs/{id}/cancel` 在 **`251 ms`** 内切入终态 `CANCELLED`（前端进度条实测平滑推进无丢帧）。
+- **生产级可观测性与依赖安全**：内置 `GET /api/metrics`（`@prometheus-io/client@0.16.1`，含 6 项冷启动保底 Gauge 与 `http_request_duration_seconds`、`db_pool_*`），支持可选 `METRICS_BEARER_TOKEN`；`npm audit` 实测 **`0 Critical / 0 High`**（仅 dev 链 `drizzle-kit` 保留 4 条 Moderate）。
 
 ### 适用范围与当前限制
 - **单工作区默认形态**：当前运行时按单租户交付（`datasets` 与 `targets` 保留 `workspace_id='default'`）；多租户演进路径（共享表 + PostgreSQL Row Level Security、JWT `tenant_id` 与 `withTenantTx`）已在 [`docs/ARCHITECTURE-TENANT.md`](./docs/ARCHITECTURE-TENANT.md) 完成架构预研，尚未改写现有表结构。
 - **数据回流物理隔离**：评测得分、人工盲评标签与 Badcase 记录禁止回流用作模型训练或微调语料。
-- **依赖治理说明**：已通过 `overrides` 强制锁定 `cross-spawn@7.1.2`（消除 Critical）及 `js-yaml@4.3.2`；涉及破坏性大版本升级的依赖项（如 Zod 4 / Next 16 / Drizzle 0.45 / Vitest 5）暂缓升级，风险与缓解边界完整记录于 [`docs/SECURITY.md`](./docs/SECURITY.md)。
+- **依赖治理说明**：已于 `v1.1.0` 完成 Next 16 / React 19 / Tailwind 4 / Zod 4 / Drizzle 0.45 / Vitest 5 / TanStack Table 9 / ECharts 6 / PostgreSQL 18 跨代升级，仅因上游 `peerDependencies` 锁定暂留 `js-yaml@4.3.2`、`eslint@9.39.4` 与 `typescript@5.9.3`，完整边界见 [`docs/SECURITY.md`](./docs/SECURITY.md)。
 - **仓库许可状态**：本仓库当前**尚未放置 `LICENSE` 文件**（仅供团队内审阅与本地自托管部署使用；如需公开发布开源或商业授权分发，需先补齐正式许可证文件）。
 
 ---

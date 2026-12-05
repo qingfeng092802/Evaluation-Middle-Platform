@@ -14,14 +14,14 @@ import { z } from 'zod';
 // ---------------------------------------------------------------------------
 
 /** UUID v4 主键。数据库侧为 `uuid DEFAULT gen_random_uuid()`。 */
-export const Uuid = z.string().uuid();
+export const Uuid = z.uuid();
 export type Uuid = z.infer<typeof Uuid>;
 
 /** 工作区占位。首版固定 'default'，不启用权限（product-overview.md §2.2）。 */
 export const WORKSPACE_DEFAULT = 'default' as const;
 
 /** RFC3339 / ISO8601 时间串。数据库侧为 `timestamptz`。 */
-export const IsoDateTime = z.string().datetime({ offset: true });
+export const IsoDateTime = z.iso.datetime({ offset: true });
 export type IsoDateTime = z.infer<typeof IsoDateTime>;
 
 // ---------------------------------------------------------------------------

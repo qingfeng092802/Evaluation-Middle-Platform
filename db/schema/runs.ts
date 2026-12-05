@@ -90,53 +90,53 @@ export const evalRuns = pgTable(
      */
     claimEpoch: bigint('claim_epoch', { mode: 'number' }).notNull().default(0),
   },
-  (t) => ({
-    ckStatus: check(
+  (t) => [
+    check(
       'ck_eval_runs_status',
       sql`${t.status} IN ('PENDING','RUNNING','COMPLETED','PARTIAL_FAILED','FAILED','CANCELLED')`,
     ),
-    ckConc: check('ck_eval_runs_conc', sql`${t.concurrency} > 0`),
-    ckSource: check('ck_eval_runs_source', sql`${t.triggerSource} IN ('MANUAL','CI_WEBHOOK')`),
-    ckNoSelfBaseline: check(
+    check('ck_eval_runs_conc', sql`${t.concurrency} > 0`),
+    check('ck_eval_runs_source', sql`${t.triggerSource} IN ('MANUAL','CI_WEBHOOK')`),
+    check(
       'ck_eval_runs_no_self_baseline',
       sql`${t.baselineRunId} IS DISTINCT FROM ${t.id}`,
     ),
-    ckCounts: check(
+    check(
       'ck_eval_runs_counts',
       sql`${t.totalCases} >= 0 AND ${t.succeededCases} >= 0 AND ${t.failedCases} >= 0 AND ${t.skippedCases} >= 0 AND ${t.succeededCases} + ${t.failedCases} + ${t.skippedCases} <= ${t.totalCases}`,
     ),
-    ckScore: check(
+    check(
       'ck_eval_runs_score',
       sql`${t.scoreOverall} IS NULL OR (${t.scoreOverall} >= 0 AND ${t.scoreOverall} <= 1)`,
     ),
-    ckPass: check(
+    check(
       'ck_eval_runs_pass',
       sql`${t.passRate} IS NULL OR (${t.passRate} >= 0 AND ${t.passRate} <= 1)`,
     ),
-    ckCov: check(
+    check(
       'ck_eval_runs_cov',
       sql`${t.coverage} IS NULL OR (${t.coverage} >= 0 AND ${t.coverage} <= 1)`,
     ),
-    ckFailedNullScore: check(
+    check(
       'ck_eval_runs_failed_null_score',
       sql`${t.status} <> 'FAILED' OR ${t.scoreOverall} IS NULL`,
     ),
-    ixStatusCreated: index('ix_eval_runs_status_created').on(t.status, t.createdAt.desc()),
-    ixCreated: index('ix_eval_runs_created').on(t.createdAt.desc()),
-    ixDsVersion: index('ix_eval_runs_ds_version').on(t.datasetVersionId),
-    ixTargetVersion: index('ix_eval_runs_target_version').on(t.targetVersionId),
+    index('ix_eval_runs_status_created').on(t.status, t.createdAt.desc()),
+    index('ix_eval_runs_created').on(t.createdAt.desc()),
+    index('ix_eval_runs_ds_version').on(t.datasetVersionId),
+    index('ix_eval_runs_target_version').on(t.targetVersionId),
     /** 队列领取专用（部分索引）。 */
-    ixPending: index('ix_eval_runs_pending')
+    index('ix_eval_runs_pending')
       .on(t.createdAt)
       .where(sql`status = 'PENDING'`),
     /** 僵尸回收：找「RUNNING 且启动已久」。 */
-    ixRunningStarted: index('ix_eval_runs_running_started')
+    index('ix_eval_runs_running_started')
       .on(t.startedAt)
       .where(sql`status = 'RUNNING'`),
-    ixBaselineRun: index('ix_eval_runs_baseline_run')
+    index('ix_eval_runs_baseline_run')
       .on(t.baselineRunId)
       .where(sql`baseline_run_id IS NOT NULL`),
-  }),
+  ],
 );
 
 export const runEvaluators = pgTable(
@@ -155,13 +155,13 @@ export const runEvaluators = pgTable(
     passThreshold: numeric('pass_threshold', { precision: 10, scale: 6 }),
     orderIndex: integer('order_index').notNull(),
   },
-  (t) => ({
-    uxKey: uniqueIndex('ux_run_evaluators_key').on(t.evalRunId, t.evaluatorKey),
-    ckKind: check('ck_run_evaluators_kind', sql`${t.kind} IN ('rule', 'judge')`),
-    ckW: check('ck_run_evaluators_w', sql`${t.weight} >= 0`),
-    ckOrder: check('ck_run_evaluators_order', sql`${t.orderIndex} >= 0`),
-    ixRunOrder: index('ix_run_evaluators_run_order').on(t.evalRunId, t.orderIndex),
-  }),
+  (t) => [
+    uniqueIndex('ux_run_evaluators_key').on(t.evalRunId, t.evaluatorKey),
+    check('ck_run_evaluators_kind', sql`${t.kind} IN ('rule', 'judge')`),
+    check('ck_run_evaluators_w', sql`${t.weight} >= 0`),
+    check('ck_run_evaluators_order', sql`${t.orderIndex} >= 0`),
+    index('ix_run_evaluators_run_order').on(t.evalRunId, t.orderIndex),
+  ],
 );
 
 export const evalCaseResults = pgTable(
@@ -199,13 +199,13 @@ export const evalCaseResults = pgTable(
 
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxRunKey: uniqueIndex('ux_eval_case_results_run_key').on(t.evalRunId, t.caseKey),
-    ckStatus: check(
+  (t) => [
+    uniqueIndex('ux_eval_case_results_run_key').on(t.evalRunId, t.caseKey),
+    check(
       'ck_eval_case_results_status',
       sql`${t.status} IN ('OK','FAILED','TIMEOUT','PARSE_ERROR','QUOTA_EXCEEDED','SKIPPED')`,
     ),
-    ckScore: check(
+    check(
       'ck_eval_case_results_score',
       sql`${t.score} IS NULL OR (${t.score} >= 0 AND ${t.score} <= 1)`,
     ),
@@ -214,15 +214,15 @@ export const evalCaseResults = pgTable(
      * 反向规则（非 OK ⇒ score 必须 NULL）由应用侧 `EvalCaseResult` 的第二条 refine 承担
      * （SPEC-M1 C-3），因为 CHECK 无法表达「任何未来的非 OK 状态」。
      */
-    ckOkScore: check(
+    check(
       'ck_eval_case_results_ok_score',
       sql`${t.status} <> 'OK' OR ${t.score} IS NOT NULL`,
     ),
-    ckTok: check('ck_eval_case_results_tok', sql`${t.tokensIn} >= 0 AND ${t.tokensOut} >= 0`),
-    ixRunScore: index('ix_eval_case_results_run_score').on(t.evalRunId, t.score),
-    ixRunStatus: index('ix_eval_case_results_run_status').on(t.evalRunId, t.status),
-    ixRunLatency: index('ix_eval_case_results_run_latency').on(t.evalRunId, t.latencyMs),
-  }),
+    check('ck_eval_case_results_tok', sql`${t.tokensIn} >= 0 AND ${t.tokensOut} >= 0`),
+    index('ix_eval_case_results_run_score').on(t.evalRunId, t.score),
+    index('ix_eval_case_results_run_status').on(t.evalRunId, t.status),
+    index('ix_eval_case_results_run_latency').on(t.evalRunId, t.latencyMs),
+  ],
 );
 
 /**
@@ -255,17 +255,17 @@ export const gatewayIdempotency = pgTable(
     tokensOut: integer('tokens_out').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    uxKey: uniqueIndex('uq_gateway_idempotency_key').on(t.idempotencyKey),
-    ckKind: check(
+  (t) => [
+    uniqueIndex('uq_gateway_idempotency_key').on(t.idempotencyKey),
+    check(
       'ck_gateway_idempotency_kind',
       sql`${t.attemptKind} IN ('target', 'judge')`,
     ),
-    ckTokens: check(
+    check(
       'ck_gateway_idempotency_tokens',
       sql`${t.tokensIn} >= 0 AND ${t.tokensOut} >= 0`,
     ),
     /** 按 run 查账（报告里标注「该 run 发生过回收」时用）。 */
-    ixRun: index('idx_gateway_idempotency_run').on(t.evalRunId),
-  }),
+    index('idx_gateway_idempotency_run').on(t.evalRunId),
+  ],
 );

@@ -24,7 +24,7 @@ export interface ApiState<T> {
 }
 
 /** `path` 为 `null` 时**不发请求**（依赖尚未满足，例如还没选评测集版本）。 */
-export function useApi<T extends z.ZodTypeAny>(
+export function useApi<T extends z.ZodType>(
   schema: T,
   path: string | null,
 ): ApiState<z.output<T>> {

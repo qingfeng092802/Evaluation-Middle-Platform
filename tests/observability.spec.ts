@@ -7,7 +7,7 @@ import { NextRequest } from 'next/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { databaseUrl, dropAndRecreateSchema, migrate } from '../db/migrate.js';
 import { closeDb, getPool } from '../db/schema/index.js';
-import { middleware } from '../middleware.js';
+import { proxy } from '../proxy.js';
 import * as metricsRoute from '../app/api/metrics/route.js';
 import * as telemetryRoute from '../app/api/telemetry/errors/route.js';
 import * as runsRoute from '../app/api/runs/route.js';
@@ -162,7 +162,7 @@ describe('GET /api/metrics · Prometheus 与 JSON 双格式暴露（真库）', 
 
 describe('POST /api/telemetry/errors · 全局前端错误安全上报落库', () => {
   it('未解锁页面（无 x-api-key）经过 Middleware 放行上报，且响应绝不暴露敏感堆栈', async () => {
-    const mwRes = await middleware(
+    const mwRes = await proxy(
       new NextRequest(`${BASE}/api/telemetry/errors`, { method: 'POST' }),
     );
     expect(mwRes.status).toBe(200);
@@ -253,10 +253,10 @@ describe('安全依赖治理与架构预研文档交付', () => {
       overrides?: Record<string, string>;
     };
     expect(pkg.overrides?.['cross-spawn']).toBe('^7.1.2');
-    expect(pkg.dependencies['next']).toMatch(/^\^?15\./);
-    expect(pkg.dependencies['zod']).toMatch(/^\^?3\./);
-    expect(pkg.dependencies['drizzle-orm']).toMatch(/^\^?0\.38\./);
-    expect(pkg.devDependencies['vitest']).toMatch(/^\^?2\./);
+    expect(pkg.dependencies['next']).toMatch(/^\^?16\./);
+    expect(pkg.dependencies['zod']).toMatch(/^\^?4\./);
+    expect(pkg.dependencies['drizzle-orm']).toMatch(/^\^?0\.45\./);
+    expect(pkg.devDependencies['vitest']).toMatch(/^\^?5\./);
   });
 
   it('docs/SECURITY.md 与 docs/ARCHITECTURE-TENANT.md 已落盘并包含核心要素', () => {

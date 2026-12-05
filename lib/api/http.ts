@@ -209,7 +209,7 @@ export async function handle(
  * 任何越过这一层的响应体都会先被 `schema.parse()` 拒绝，所以前端拿到的形状
  * 必然是契约里声明过的那一种。
  */
-export function ok<T extends z.ZodTypeAny>(
+export function ok<T extends z.ZodType>(
   schema: T,
   body: z.input<T>,
   status = 200,
@@ -219,7 +219,7 @@ export function ok<T extends z.ZodTypeAny>(
 }
 
 /** 解析查询串（`URLSearchParams` → 普通对象 → 契约 schema）。 */
-export function parseQuery<S extends z.ZodTypeAny>(schema: S, url: URL): z.output<S> {
+export function parseQuery<S extends z.ZodType>(schema: S, url: URL): z.output<S> {
   const raw: Record<string, string> = {};
   for (const [k, v] of url.searchParams.entries()) raw[k] = v;
   return schema.parse(raw) as z.output<S>;

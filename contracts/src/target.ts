@@ -67,7 +67,7 @@ export type FieldMapping = z.infer<typeof FieldMapping>;
  */
 export const T2TargetConfig = z.object({
   kind: z.literal('t2_http'),
-  endpointUrl: z.string().url(),
+  endpointUrl: z.url(),
   /** 写入专用。读取侧请用 `T2TargetConfigRedacted`。 */
   authHeader: z.string().min(1).optional(),
   requestMapping: FieldMapping,

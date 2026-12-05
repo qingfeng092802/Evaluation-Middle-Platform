@@ -1,6 +1,5 @@
 'use client';
 
-import * as React from 'react';
 import Link from 'next/link';
 import type { EvalRun } from '@eval-platform/contracts';
 import type { DataTableColumn } from '@/components/ui/data-table';

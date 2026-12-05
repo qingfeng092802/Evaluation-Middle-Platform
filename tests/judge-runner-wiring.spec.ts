@@ -30,8 +30,8 @@ import type { PriceSnapshotEntry } from '../lib/cost/index.js';
 
 const PORT = 8796;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const PROVIDER_ID = '11111111-1111-1111-1111-111111111111';
-const JUDGE_PROVIDER_ID = '22222222-2222-2222-2222-222222222222';
+const PROVIDER_ID = '11111111-1111-4111-8111-111111111111';
+const JUDGE_PROVIDER_ID = '22222222-2222-4222-8222-222222222222';
 
 /** 目标侧桩返回的固定内容。非空即可 ⇒ 裁判有东西可评。 */
 const TARGET_CONTENT = '目标模型的回答';
@@ -64,8 +64,8 @@ afterAll(async () => {
 });
 
 const datasetCase: DatasetCase = {
-  id: '33333333-3333-3333-3333-333333333333',
-  datasetVersionId: '44444444-4444-4444-4444-444444444444',
+  id: '33333333-3333-4333-8333-333333333333',
+  datasetVersionId: '44444444-4444-4444-8444-444444444444',
   caseKey: 'case-1',
   seq: 0,
   input: { query: '什么是召回率？' },
@@ -115,7 +115,7 @@ const judgeEvaluator: RunEvaluatorSpec = {
 
 function baseInput(resolveJudgeChat: (cfg: JudgeEvaluatorConfig) => JudgeChat | null) {
   return {
-    runId: '55555555-5555-5555-5555-555555555555',
+    runId: '55555555-5555-4555-8555-555555555555',
     case: datasetCase,
     target: {
       kind: 't1_prompt' as const,
