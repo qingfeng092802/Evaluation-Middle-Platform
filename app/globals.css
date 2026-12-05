@@ -400,6 +400,10 @@
   color: hsl(var(--eval-pass-fg));
 }
 
+.eval-swagger .swagger-ui .info .title small pre {
+  color: inherit;
+}
+
 .eval-swagger .swagger-ui .info .title,
 .eval-swagger .swagger-ui .info h1,
 .eval-swagger .swagger-ui .info h2,
