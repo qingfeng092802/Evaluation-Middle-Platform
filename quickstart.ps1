@@ -30,7 +30,7 @@ function Ensure-Cmd([string]$Name, [string]$Hint) {
 
 Step "1" "Checking Docker & Node.js toolchain..."
 Ensure-Cmd "docker" "Install Docker Desktop and start it first."
-Ensure-Cmd "node" "Install Node.js >= 20."
+Ensure-Cmd "node" "Install Node.js >= 24."
 Ensure-Cmd "npm" "Install npm (bundled with Node.js)."
 
 $null = docker info 2>$null
@@ -56,7 +56,7 @@ if (-not (Test-Path (Join-Path $RootDir "node_modules"))) {
   if ($LASTEXITCODE -ne 0) { Fail "npm install failed." }
 }
 
-Step "3" "Starting PostgreSQL 16 container (db)..."
+Step "3" "Starting PostgreSQL 18 container (db)..."
 docker compose up -d db
 if ($LASTEXITCODE -ne 0) { Fail "docker compose up -d db failed." }
 

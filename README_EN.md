@@ -1,4 +1,4 @@
-<!-- README_SYNC: source=main@6b80354; updated=2026-12-02 -->
+<!-- README_SYNC: source=main@v1.1.0; updated=2026-12-05 -->
 
 <p align="center">
   <a href="./README.md">简体中文</a> · English
@@ -11,9 +11,11 @@
 ### An engineering-grade LLM & Agent regression evaluation workbench and CI quality gate
 
 [![GitHub Stars](https://img.shields.io/github/stars/qingfeng092802/Evaluation-Middle-Platform?style=for-the-badge&logo=github&label=Stars&color=0ea5e9)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/stargazers)
-[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-2563eb?style=for-the-badge&logo=git&logoColor=white)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/releases/tag/v1.0.0)
-[![Runtime](https://img.shields.io/badge/Node_%3E%3D20_|_Next.js_15_|_PG_16-1f2937?style=for-the-badge)](./package.json)
+[![Release v1.1.0](https://img.shields.io/badge/release-v1.1.0-2563eb?style=for-the-badge&logo=git&logoColor=white)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/releases/tag/v1.1.0)
+[![Runtime](https://img.shields.io/badge/Node_%3E%3D24_|_Next.js_16_|_Tailwind_4_|_Zod_4_|_PG_18-1f2937?style=for-the-badge)](./package.json)
+[![Stack](https://img.shields.io/badge/React_19_|_Drizzle_0.45_|_Vitest_5_|_Table_9_|_ECharts_6-0f172a?style=for-the-badge)](./package.json)
 [![Tests 982 passed](https://img.shields.io/badge/tests-982%20passed%20(89%20files)-16a34a?style=for-the-badge)](./tests)
+[![Security 0 Critical/High](https://img.shields.io/badge/audit-0_Critical_%2F_0_High-059669?style=for-the-badge)](./docs/SECURITY.md)
 [![Last Commit](https://img.shields.io/github/last-commit/qingfeng092802/Evaluation-Middle-Platform/main?style=for-the-badge&color=334155)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/commits/main)
 [![GitHub Issues](https://img.shields.io/github/issues/qingfeng092802/Evaluation-Middle-Platform?style=for-the-badge&color=475569)](https://github.com/qingfeng092802/Evaluation-Middle-Platform/issues)
 
@@ -31,7 +33,7 @@ After tweaking a prompt, swapping a model, or tuning RAG retrieval, engineering 
 
 This repository unifies the entire loop into a self-hosted, single-repo engineering console: **detect regression -> inspect execution trace -> calibrate with human labels -> optimize prompts -> enforce CI quality gates**.
 
-| Dimension | Ad-hoc Scripts & Manual Spot-Checks | Evaluation Middle Platform (`v1.0.0`) |
+| Dimension | Ad-hoc Scripts & Manual Spot-Checks | Evaluation Middle Platform (`v1.1.0`) |
 |---|---|---|
 | **Datasets & Versioning** | Mutable CSV/JSON files; historical comparisons drift silently | **Immutable snapshots + PostgreSQL triggers**: canonical `content_hash` deduplication; 9 core tables block `UPDATE`/`DELETE` at DB level |
 | **Agent Path Visibility** | Black-box text output only; wrong tool calls still score high | **Agent Trace + `tool_sequence_match`**: persists execution traces and renders an SVG timeline of Thought / Tool Call / Final steps |
@@ -44,7 +46,7 @@ This repository unifies the entire loop into a self-hosted, single-repo engineer
 
 ## 5-Step Quickstart
 
-With **Docker Desktop / Engine** and **Node.js >= 20** installed, run the `quickstart` script to verify Docker, generate `.env`, boot PostgreSQL 16, apply all 29 SQL migrations, seed demo fixtures, and start the full stack locally.
+With **Docker Desktop / Engine** and **Node.js >= 24** installed, run the `quickstart` script to verify Docker, generate `.env`, boot PostgreSQL 18, apply all 29 SQL migrations, seed demo fixtures, and start the full stack locally.
 
 ```bash
 # 1. Clone repository & enter source root
@@ -129,25 +131,25 @@ Parses [`contracts/openapi.yaml`](./contracts/openapi.yaml) (43 paths, 69 schema
 
 ```text
 D:\Evaluation Middle Platform\src  (Git Root · package: eval-platform)
-├── app/            # Next.js 15 App Router (11 pages, 46 API route.ts handlers, global ErrorBoundary)
-├── components/     # Radix UI + Tailwind Dark Console primitives, SVG TraceTimeline, SwaggerUI
-├── contracts/      # @eval-platform/contracts workspace (Zod single source of truth + openapi.yaml)
-├── db/             # 29 SQL migrations (0001..0029), 22 tables, 22 immutability triggers, Drizzle repos
-├── lib/            # AES-256-GCM key cipher, 7 deterministic operators + Judge, Kappa, Prometheus
+├── app/            # Next.js 16 App Router + proxy.ts auth gate (11 pages, 46 API route.ts, ErrorBoundary)
+├── components/     # Radix UI + Tailwind CSS v4 (CSS-first) Dark Console, TanStack Table 9, ECharts 6, SVG TraceTimeline
+├── contracts/      # @eval-platform/contracts workspace (Zod 4 single source of truth + openapi.yaml)
+├── db/             # PostgreSQL 18 · 29 SQL migrations (0001..0029), 22 tables, 22 immutability triggers, Drizzle 0.45
+├── lib/            # AES-256-GCM key cipher, 7 deterministic operators + Judge, Kappa, @prometheus-io/client metrics
 ├── worker/         # Persistent background worker (claim_next_run SKIP LOCKED, p-limit, cooperative cancel)
 ├── scripts/        # dev-all.ts, e2e-real-t1.ts, check-tokens.mjs, pw-local.ts
 └── docs/           # User guide, security audit, multi-tenant architecture study, design tokens & specs
 ```
 
-### Verified Engineering Baseline (`v1.0.0` · `main@6b80354`)
-- **Automated Test Suite**: **89 test files / `982 passed` / `0 failed` / `0 skipped`** via Vitest against an isolated `eval_platform_test` PostgreSQL instance and real Edge browser checks (`PW_CORE_PATH`).
-- **Concurrency & Resilience Benchmark** (M6 200-case suite): `concurrency=32` completed 200 cases in **`4.13s`** (`48.45 cases/s`, 1:1 SSE stream parity); mid-run `POST /api/runs/{id}/cancel` transitioned to `CANCELLED` within **`227 ms`**.
-- **Production Observability**: `GET /api/metrics` exports `process_cpu_user_seconds_total`, `nodejs_heap_size_used_bytes`, `eval_runs_total{status}`, `http_request_duration_seconds` P95 histogram, and `db_pool_*` saturation metrics (optional `METRICS_BEARER_TOKEN` protection). Global client crashes redact credentials and persist safely to `frontend_error_logs`.
+### Verified Engineering Baseline (`v1.1.0` · `Next 16.5.0 + Tailwind 4.3.5 + Zod 4.6.7 + PG 18`)
+- **Automated Tests & Browser Walkthrough**: **89 test files / `982 passed` / `0 failed` / `0 skipped`** via Vitest 5 against an isolated PostgreSQL 18 `eval_platform_test` DB and real Edge checks (`PW_CORE_PATH`), plus a 5-page light/dark (10-screenshot) walkthrough with zero `console.error` or `pageerror`.
+- **Concurrency & Resilience Benchmark** (200-case suite): `concurrency=32` completed 200 cases in **`4.22s`** (`47.40 cases/s`, 200/200 1:1 SSE stream parity); mid-run `POST /api/runs/{id}/cancel` transitioned to `CANCELLED` within **`251 ms`** with smooth live progress frames.
+- **Production Observability & Security**: `GET /api/metrics` (`@prometheus-io/client@0.16.1`) exports 6 cold-start zero-initialized Gauges, `http_request_duration_seconds` P95 histogram, and `db_pool_*` saturation metrics (optional `METRICS_BEARER_TOKEN`); `npm audit` reports **`0 Critical / 0 High`** (4 Moderate dev-only `drizzle-kit` notices).
 
 ### Scope & Known Boundaries
 - **Single-Workspace Runtime**: Currently runs with `workspace_id='default'` on `datasets` and `targets`. The PostgreSQL Row Level Security (RLS), JWT `tenant_id`, and `withTenantTx` evolution blueprint is documented in [`docs/ARCHITECTURE-TENANT.md`](./docs/ARCHITECTURE-TENANT.md) without altering runtime tables yet.
 - **Physical Training Isolation**: Evaluation scores, human labels, and badcases must never be routed back into model training or fine-tuning pipelines.
-- **Dependency Pinning Policy**: `cross-spawn@7.1.2` (Critical) and `js-yaml@4.3.2` are locked via `overrides` / exact versions. Breaking semver-major upgrades (Zod 4, Next 16, Drizzle 0.45, Vitest 5) are intentionally deferred with mitigations documented in [`docs/SECURITY.md`](./docs/SECURITY.md).
+- **Dependency Pinning Policy**: Major upgrades to Next 16, React 19, Tailwind 4, Zod 4, Drizzle 0.45, Vitest 5, TanStack Table 9, ECharts 6, and PostgreSQL 18 shipped in `v1.1.0`; only peer-locked `js-yaml@4.3.2`, `eslint@9.39.4`, and `typescript@5.9.3` remain pinned as documented in [`docs/SECURITY.md`](./docs/SECURITY.md).
 - **License Status**: No `LICENSE` file is currently included in this repository (source-visible for local self-hosting and internal engineering evaluation; add an explicit license file before open-source or commercial distribution).
 
 ---

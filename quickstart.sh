@@ -33,7 +33,7 @@ ensure_cmd() {
 
 step "1" "Checking Docker & Node.js toolchain..."
 ensure_cmd "docker" "Install Docker Desktop / Engine and start it first."
-ensure_cmd "node" "Install Node.js >= 20."
+ensure_cmd "node" "Install Node.js >= 24."
 ensure_cmd "npm" "Install npm (bundled with Node.js)."
 
 if ! docker info >/dev/null 2>&1; then
@@ -55,7 +55,7 @@ if [ ! -d "$ROOT_DIR/node_modules" ]; then
   npm install
 fi
 
-step "3" "Starting PostgreSQL 16 container (db)..."
+step "3" "Starting PostgreSQL 18 container (db)..."
 docker compose up -d db
 
 info "Waiting for PostgreSQL pg_isready..."
